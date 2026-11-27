@@ -77,6 +77,7 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
     private val networkMonitor = NetworkMonitor(application)
     private val analyzerEngine = ContentAnalyzerEngine(application, networkMonitor)
     private var aiRefinementJob: Job? = null
+    private var analysisGeneration: Long = 0L
 
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnlineFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), networkMonitor.isCurrentlyOnline())
@@ -134,26 +135,46 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
 
     // Tab 1: Analyzer
     fun updateInputText(value: String) {
+        analysisGeneration++
         aiRefinementJob?.cancel()
-        _uiState.update { it.copy(inputText = value, activeSampleId = null) }
+        _uiState.update {
+            it.copy(
+                inputText = value,
+                activeSampleId = null,
+                analysisResult = null,
+                isAnalyzing = false
+            )
+        }
     }
 
     fun updateInputUrl(value: String) {
+        analysisGeneration++
         aiRefinementJob?.cancel()
-        _uiState.update { it.copy(inputUrl = value, activeSampleId = null) }
+        _uiState.update {
+            it.copy(
+                inputUrl = value,
+                activeSampleId = null,
+                analysisResult = null,
+                isAnalyzing = false
+            )
+        }
     }
 
     fun selectImage(uri: Uri?) {
+        analysisGeneration++
         aiRefinementJob?.cancel()
         _uiState.update {
             it.copy(
                 selectedImageUri = uri,
+                analysisResult = null,
+                isAnalyzing = false,
                 visualChecklist = defaultChecklist()
             )
         }
     }
 
     fun clearInputs() {
+        analysisGeneration++
         aiRefinementJob?.cancel()
         _uiState.update {
             it.copy(
@@ -169,12 +190,15 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun applySampleCase(sample: SampleTestCase) {
+        analysisGeneration++
+        aiRefinementJob?.cancel()
         _uiState.update {
             it.copy(
                 inputText = sample.text,
                 inputUrl = sample.url,
                 activeSampleId = sample.id,
-                analysisResult = null
+                analysisResult = null,
+                isAnalyzing = false
             )
         }
         analyzeCurrentContent()
@@ -193,12 +217,17 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
     fun analyzeCurrentContent() {
         val current = _uiState.value
         if (current.inputText.isBlank() && current.inputUrl.isBlank() && current.selectedImageUri == null) {
+            analysisGeneration++
+            aiRefinementJob?.cancel()
+            _uiState.update { it.copy(analysisResult = null, isAnalyzing = false) }
             return
         }
 
         val capturedText = current.inputText
         val capturedUrl = current.inputUrl
         val capturedImage = current.selectedImageUri
+        val requestGeneration = ++analysisGeneration
+        aiRefinementJob?.cancel()
 
         // 1. Instant 100% reliable local heuristic result with zero blocking or delay
         val localResult = analyzerEngine.analyzeInstantLocal(
@@ -214,7 +243,6 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         // 2. Non-blocking internal AI refinement attempt (strict 3.5s abortable timeout)
-        aiRefinementJob?.cancel()
         aiRefinementJob = viewModelScope.launch {
             val refined = analyzerEngine.tryAiRefinement(
                 text = capturedText,
@@ -227,7 +255,7 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
                     val inputsUnchanged = latest.inputText == capturedText &&
                         latest.inputUrl == capturedUrl &&
                         latest.selectedImageUri == capturedImage
-                    if (inputsUnchanged && latest.analysisResult != null) {
+                    if (requestGeneration == analysisGeneration && inputsUnchanged && latest.analysisResult != null) {
                         latest.copy(analysisResult = refined)
                     } else {
                         latest

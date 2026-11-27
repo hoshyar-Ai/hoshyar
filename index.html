@@ -1368,10 +1368,15 @@
         };
       }
 
-      async function tryOptionalAiRefinement(text, url, localBaseline) {
+      async function tryOptionalAiRefinement(text, url, localBaseline, externalSignal) {
         const cfg = window.SMART_SHIELD_CONFIG;
         if (!cfg || !cfg.endpoint || !navigator.onLine) return null;
         const controller = new AbortController();
+        const onExternalAbort = () => controller.abort();
+        if (externalSignal) {
+          if (externalSignal.aborted) return null;
+          externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+        }
         const timer = setTimeout(() => controller.abort(), 3500);
         try {
           const res = await fetch(cfg.endpoint, {
@@ -1411,6 +1416,9 @@
           return null;
         } finally {
           clearTimeout(timer);
+          if (externalSignal) {
+            externalSignal.removeEventListener('abort', onExternalAbort);
+          }
         }
       }
 
@@ -1419,8 +1427,23 @@
       const clearAnalyzerBtn = document.getElementById('clear-analyzer-btn');
       const resultContainer = document.getElementById('analysis-result-container');
 
+      let liveInputText = analyzerTextEl.value || '';
+      let liveInputUrl = analyzerUrlEl.value || '';
+      let analysisGeneration = 0;
+      let activeAiController = null;
+
+      function resetAnalysisResult() {
+        analysisGeneration++;
+        if (activeAiController) {
+          activeAiController.abort();
+          activeAiController = null;
+        }
+        resultContainer.innerHTML = '';
+        resultContainer.classList.add('hidden');
+      }
+
       function updateClearButtonVisibility() {
-        const hasAny = analyzerTextEl.value.trim() || analyzerUrlEl.value.trim() || selectedImageDataUrl;
+        const hasAny = liveInputText.trim() || liveInputUrl.trim() || selectedImageDataUrl;
         clearAnalyzerBtn.classList.toggle('hidden', !hasAny);
       }
 
@@ -1434,6 +1457,8 @@
           btn.textContent = sample.title;
           btn.addEventListener('click', () => {
             activeSampleId = sample.id;
+            liveInputText = sample.text;
+            liveInputUrl = sample.url;
             analyzerTextEl.value = sample.text;
             analyzerUrlEl.value = sample.url;
             renderSampleButtons();
@@ -1545,30 +1570,58 @@
       }
 
       async function executeAnalysis() {
-        const text = analyzerTextEl.value.trim();
-        const url = analyzerUrlEl.value.trim();
+        liveInputText = analyzerTextEl.value;
+        liveInputUrl = analyzerUrlEl.value;
+        const text = liveInputText.trim();
+        const url = liveInputUrl.trim();
         const hasImage = Boolean(selectedImageDataUrl);
-        if (!text && !url && !hasImage) return;
+        if (!text && !url && !hasImage) {
+          resetAnalysisResult();
+          return;
+        }
+
+        const requestGeneration = ++analysisGeneration;
+        if (activeAiController) {
+          activeAiController.abort();
+        }
+        activeAiController = new AbortController();
 
         const localResult = runOfflineMultiFactorAnalysis(text, url, hasImage);
         renderResultCard(localResult);
 
-        const refined = await tryOptionalAiRefinement(text, url, localResult);
-        if (refined && analyzerTextEl.value.trim() === text && analyzerUrlEl.value.trim() === url) {
+        const refined = await tryOptionalAiRefinement(text, url, localResult, activeAiController.signal);
+        if (refined &&
+            requestGeneration === analysisGeneration &&
+            liveInputText.trim() === text &&
+            liveInputUrl.trim() === url) {
           renderResultCard(refined);
         }
       }
 
-      analyzerTextEl.addEventListener('input', () => { activeSampleId = null; renderSampleButtons(); updateClearButtonVisibility(); });
-      analyzerUrlEl.addEventListener('input', () => { activeSampleId = null; renderSampleButtons(); updateClearButtonVisibility(); });
+      function handleTextOrUrlChange() {
+        liveInputText = analyzerTextEl.value;
+        liveInputUrl = analyzerUrlEl.value;
+        activeSampleId = null;
+        resetAnalysisResult();
+        renderSampleButtons();
+        updateClearButtonVisibility();
+      }
+
+      analyzerTextEl.addEventListener('input', handleTextOrUrlChange);
+      analyzerTextEl.addEventListener('change', handleTextOrUrlChange);
+      analyzerUrlEl.addEventListener('input', handleTextOrUrlChange);
+      analyzerUrlEl.addEventListener('change', handleTextOrUrlChange);
       document.getElementById('analyze-btn').addEventListener('click', executeAnalysis);
       clearAnalyzerBtn.addEventListener('click', () => {
         activeSampleId = null;
+        liveInputText = '';
+        liveInputUrl = '';
         analyzerTextEl.value = '';
         analyzerUrlEl.value = '';
         selectedImageDataUrl = null;
+        imageInput.value = '';
         document.getElementById('image-preview-wrap').classList.add('hidden');
-        resultContainer.classList.add('hidden');
+        resetAnalysisResult();
         renderSampleButtons();
         updateClearButtonVisibility();
       });
@@ -1584,6 +1637,7 @@
           document.getElementById('image-preview').src = selectedImageDataUrl;
           document.getElementById('image-preview-wrap').classList.remove('hidden');
           visualChecklistState = { lighting: false, details: false, ai_texture: false, context_source: false };
+          resetAnalysisResult();
           updateClearButtonVisibility();
         };
         reader.readAsDataURL(file);
@@ -1592,6 +1646,7 @@
         selectedImageDataUrl = null;
         imageInput.value = '';
         document.getElementById('image-preview-wrap').classList.add('hidden');
+        resetAnalysisResult();
         updateClearButtonVisibility();
       });
 
