@@ -31,17 +31,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,13 +69,20 @@ import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.TrustBlue
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SplashScreen(
-    onEnterClick: () -> Unit,
+    onTimeout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Automatically transitions after 2.5 seconds; LaunchedEffect cancels cleanly on unmount
+    LaunchedEffect(Unit) {
+        delay(2500L)
+        onTimeout()
+    }
+
     val infiniteTransition = rememberInfiniteTransition(label = "splash_pulse")
     val glowAlpha by infiniteTransition.animateFloat(
         initialValue = 0.25f,
@@ -118,6 +126,7 @@ fun SplashScreen(
             }
             .statusBarsPadding()
             .navigationBarsPadding()
+            .testTag("splash_intro_screen")
     ) {
         Column(
             modifier = Modifier
@@ -153,11 +162,11 @@ fun SplashScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Box(
                 modifier = Modifier
-                    .size(210.dp)
+                    .size(180.dp)
                     .clip(CircleShape)
                     .border(
                         width = 2.dp,
@@ -175,29 +184,29 @@ fun SplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "سپر هوشیار - سامانه آموزش سواد رسانه‌ای و امنیت سایبری",
+                text = "سپر هوشیار",
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 23.sp,
-                    lineHeight = 34.sp
+                    fontSize = 28.sp,
+                    lineHeight = 36.sp
                 ),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "سامانه هوشمند تحلیل محتوا با بهره‌گیری از هوش مصنوعی و موتور تحلیل آفلاین، آموزش سواد رسانه‌ای، چالش بدون تکرار و راهنمای خانواده‌ها — بدون وابستگی به اینترنت یا فیلترشکن.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
+                text = "سامانه هوشمند آموزش سواد رسانه‌ای و امنیت سایبری",
+                style = MaterialTheme.typography.titleMedium,
+                color = SkyAccent,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -206,51 +215,35 @@ fun SplashScreen(
             ) {
                 SplashFeaturePill(
                     icon = Icons.Filled.Bolt,
-                    text = "هوش مصنوعی و تحلیل آفلاین",
+                    text = "تحلیل هوشمند (هوش مصنوعی + آفلاین)",
                     accentColor = EmeraldSafe
                 )
                 SplashFeaturePill(
-                    icon = Icons.Filled.VerifiedUser,
-                    text = "تشخیص تله فیشینگ",
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    text = "آموزش سواد رسانه‌ای",
+                    accentColor = SkyAccent
+                )
+                SplashFeaturePill(
+                    icon = Icons.Filled.EmojiEvents,
+                    text = "چالش‌های بدون تکرار",
+                    accentColor = EmeraldSafe
+                )
+                SplashFeaturePill(
+                    icon = Icons.Filled.FamilyRestroom,
+                    text = "راهنمای فوری خانواده",
                     accentColor = SkyAccent
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Button(
-                onClick = onEnterClick,
+            LinearProgressIndicator(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(58.dp)
-                    .testTag("enter_app_button"),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TrustBlue,
-                    contentColor = Color.White
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
-            ) {
-                Text(
-                    text = "ورود به برنامه",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "ورود فوری و بدون نیاز به ثبت‌نام یا اینترنت",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center
+                    .width(180.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+                color = SkyAccent,
+                trackColor = SlateBlue
             )
         }
     }

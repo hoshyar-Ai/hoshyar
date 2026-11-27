@@ -623,10 +623,81 @@
       padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
+    /* Mobile 2.5s Intro Splash Overlay */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #172554 0%, var(--navy) 65%);
+      transition: opacity 0.3s ease;
+    }
+    .splash-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .splash-features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 16px 0 18px;
+      text-align: right;
+    }
+    .splash-feature-item {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .splash-progress-bar {
+      width: 160px;
+      height: 4px;
+      margin: 0 auto;
+      border-radius: 999px;
+      background: var(--navy);
+      overflow: hidden;
+    }
+    .splash-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--trust), var(--emerald));
+      animation: splashFill 2.5s linear forwards;
+    }
+    @keyframes splashFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
   </style>
 </head>
 <body>
-  <!-- Main 4-Tab Workspace (Rendered Directly by Default) -->
+  <!-- 2.5-Second Mobile Intro Splash (No Login or Enter Button) -->
+  <div id="splash-intro" class="splash-overlay" aria-live="polite">
+    <div class="splash-card" style="padding: 24px 18px;">
+      <img class="splash-logo" src="./icon-192.png" alt="لوگوی سپر هوشیار" style="width:92px; height:92px; margin-bottom:12px;" />
+      <h1 class="splash-title" style="font-size:1.45rem; margin-bottom:4px;">سپر هوشیار</h1>
+      <p class="splash-subtitle" style="margin-bottom:8px; color:var(--sky); font-weight:600;">سامانه آموزش سواد رسانه‌ای و امنیت سایبری</p>
+
+      <div class="splash-features">
+        <div class="splash-feature-item">تحلیل هوشمند محتوا (هوش مصنوعی + آفلاین)</div>
+        <div class="splash-feature-item">آموزش کاربردی سواد رسانه‌ای</div>
+        <div class="splash-feature-item">چالش‌ها و تمرین‌های بدون تکرار</div>
+        <div class="splash-feature-item">راهنمای فوری خانواده‌ها</div>
+      </div>
+
+      <div class="splash-progress-bar" aria-hidden="true">
+        <div class="splash-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 4-Tab Workspace (Rendered Directly Underneath & Revealed After 2.5s) -->
   <div id="app-shell" class="app-shell">
     <header class="top-header">
       <div class="top-header-inner">
@@ -872,6 +943,40 @@
               refreshStatusBadges();
             });
         });
+      }
+
+      // --- 2.5-Second Intro Splash Auto-Transition with Cleanup ---
+      const splashIntroEl = document.getElementById('splash-intro');
+      let splashDismissTimer = null;
+      let splashFadeTimer = null;
+
+      function clearSplashTimers() {
+        if (splashDismissTimer !== null) {
+          clearTimeout(splashDismissTimer);
+          splashDismissTimer = null;
+        }
+        if (splashFadeTimer !== null) {
+          clearTimeout(splashFadeTimer);
+          splashFadeTimer = null;
+        }
+      }
+
+      function dismissSplash() {
+        if (!splashIntroEl || splashIntroEl.classList.contains('hidden')) return;
+        splashIntroEl.classList.add('fade-out');
+        splashFadeTimer = setTimeout(() => {
+          splashIntroEl.classList.add('hidden');
+          splashFadeTimer = null;
+        }, 280);
+      }
+
+      if (splashIntroEl) {
+        splashDismissTimer = setTimeout(() => {
+          splashDismissTimer = null;
+          dismissSplash();
+        }, 2500);
+        window.addEventListener('pagehide', clearSplashTimers);
+        window.addEventListener('beforeunload', clearSplashTimers);
       }
 
       // --- Modal & Tab Switching ---

@@ -111,7 +111,7 @@ fun SmartShieldApp(
         label = "splash_to_main"
     ) { showSplash ->
         if (showSplash) {
-            SplashScreen(onEnterClick = viewModel::enterAppFromSplash)
+            SplashScreen(onTimeout = viewModel::enterAppFromSplash)
         } else {
             // If user is on a secondary tab, system back returns to the Analyzer tab
             BackHandler(enabled = uiState.selectedTab != AppTab.ANALYZER) {
