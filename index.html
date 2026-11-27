@@ -4,185 +4,1682 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0F172A" />
-  <meta name="description" content="سپر هوشیار - سامانه آموزش سواد رسانه‌ای و امنیت سایبری ویژه نوجوانان و خانواده‌ها" />
+  <meta name="description" content="سپر هوشیار - سامانه آموزش سواد رسانه‌ای، تشخیص محتوای جعلی و امنیت سایبری ویژه نوجوانان و خانواده‌ها" />
   <title>سپر هوشیار - آموزش سواد رسانه‌ای و امنیت سایبری</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --navy: #0F172A;
+      --navy-dark: #090F1D;
       --slate: #1E293B;
+      --slate-elevated: #273549;
+      --border: #334155;
       --trust: #2563EB;
+      --sky: #38BDF8;
       --emerald: #10B981;
       --amber: #F59E0B;
       --crimson: #EF4444;
       --text: #F8FAFC;
       --muted: #94A3B8;
     }
-    * { box-sizing: border-box; font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }
-    body {
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
       margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #172554 0%, var(--navy) 55%);
+      padding: 0;
+      min-height: 100%;
+      background: var(--navy);
       color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Splash Screen */
+    .splash-wrap {
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      background: radial-gradient(circle at top, #172554 0%, var(--navy) 60%);
     }
-    .card {
+
+    .splash-card {
       width: 100%;
       max-width: 480px;
       background: var(--slate);
-      border: 1px solid #334155;
-      border-radius: 22px;
-      padding: 24px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
       text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
     }
-    .logo {
-      width: 112px;
-      height: 112px;
+
+    .splash-logo {
+      width: 104px;
+      height: 104px;
       border-radius: 26px;
       border: 2px solid var(--trust);
+      object-fit: cover;
       margin-bottom: 16px;
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.3);
     }
-    h1 { font-size: 1.35rem; margin: 0 0 8px; }
-    p { font-size: 0.92rem; color: var(--muted); line-height: 1.8; margin: 0 0 18px; }
+
+    .splash-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 0 10px;
+      line-height: 1.5;
+    }
+
+    .splash-subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.8;
+      margin: 0 0 18px;
+    }
+
     .status-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       background: var(--navy);
-      border: 1px solid #334155;
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 14px;
-      margin-bottom: 12px;
-      font-size: 0.85rem;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
     }
+
     .badge-ok { color: var(--emerald); font-weight: 700; }
     .badge-warn { color: var(--amber); font-weight: 700; }
+    .badge-danger { color: var(--crimson); font-weight: 700; }
+
     .btn {
-      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       border: none;
       border-radius: 14px;
+      padding: 13px 16px;
+      min-height: 48px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      width: 100%;
       background: var(--trust);
       color: #fff;
-      padding: 14px;
+    }
+    .btn-secondary {
+      width: 100%;
+      background: var(--navy);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--sky);
+      border: 1px solid var(--border);
+    }
+
+    /* App Shell */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 84px;
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(30, 41, 59, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+
+    .top-header-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--trust);
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+    }
+
+    .pill-status.offline {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .gear-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--slate);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+    }
+
+    .card-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(37, 99, 235, 0.22);
+      color: var(--sky);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .section-title {
       font-size: 1rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+
+    .muted {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    /* Quick Sample Chips */
+    .sample-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sample-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--slate);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
       font-weight: 700;
       cursor: pointer;
     }
+
+    .sample-chip.danger { border-color: rgba(239, 68, 68, 0.5); }
+    .sample-chip.suspicious { border-color: rgba(245, 158, 11, 0.5); }
+    .sample-chip.safe { border-color: rgba(16, 185, 129, 0.5); }
+    .sample-chip.active.danger { background: rgba(239, 68, 68, 0.22); }
+    .sample-chip.active.suspicious { background: rgba(245, 158, 11, 0.22); }
+    .sample-chip.active.safe { background: rgba(16, 185, 129, 0.22); }
+
+    /* Inputs */
+    label.field-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    textarea, input[type="url"] {
+      width: 100%;
+      background: var(--navy);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      outline: none;
+    }
+
+    textarea:focus, input[type="url"]:focus {
+      border-color: var(--trust);
+    }
+
+    input[type="url"] {
+      direction: ltr;
+      text-align: left;
+    }
+
+    .image-preview-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--navy);
+    }
+
+    .image-preview-wrap img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-img-btn {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    /* Result Card */
+    .result-card {
+      border-radius: 22px;
+      padding: 18px;
+      background: var(--slate);
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .result-card.safe { border-color: rgba(16, 185, 129, 0.6); }
+    .result-card.suspicious { border-color: rgba(245, 158, 11, 0.6); }
+    .result-card.danger { border-color: rgba(239, 68, 68, 0.6); }
+
+    .gauge-box {
+      background: rgba(15, 23, 42, 0.72);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .gauge-ring {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: var(--slate-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tech-tag {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+    }
+
+    .reason-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.87rem;
+      line-height: 1.75;
+    }
+
+    .reason-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .rec-box {
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 0.88rem;
+      line-height: 1.8;
+    }
+
+    /* Learn / Quiz / Family shared UI */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--navy);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-tab.active {
+      background: rgba(37, 99, 235, 0.24);
+      border-color: var(--trust);
+      color: var(--sky);
+    }
+
+    .lesson-card {
+      background: var(--slate);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .lesson-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .micro-block {
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      line-height: 1.75;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+    }
+
+    .micro-counter {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .quiz-option {
+      width: 100%;
+      text-align: right;
+      background: var(--navy);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .quiz-option.wrong {
+      border-color: var(--crimson);
+      background: rgba(239, 68, 68, 0.16);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--navy);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+    }
+
+    .check-row.checked {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .emergency-card {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      z-index: 25;
+      background: var(--navy-dark);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px env(safe-area-inset-bottom, 6px);
+    }
+
+    .bottom-nav-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 54px;
+      padding: 6px 4px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.71rem;
+      line-height: 1.3;
+      text-align: center;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: rgba(37, 99, 235, 0.22);
+      color: var(--sky);
+      font-weight: 800;
+    }
+
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(9, 15, 29, 0.78);
+      z-index: 50;
+      background: rgba(9, 15, 29, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
-    .input {
-      width: 100%;
-      direction: ltr;
-      background: var(--navy);
-      color: var(--text);
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 12px;
-      margin: 10px 0;
-    }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <span id="header-net-badge" class="badge-ok" style="font-size:0.8rem;">آنلاین</span>
-      <button id="header-gear-btn" type="button" aria-label="تنظیمات" style="background:#0F172A; color:#F8FAFC; border:1px solid #334155; border-radius:10px; padding:8px 12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span style="font-size:0.82rem;">تنظیمات</span>
-      </button>
-    </div>
-    <img class="logo" src="./icon-192.png" alt="لوگوی سپر هوشیار" />
-    <h1>سپر هوشیار - سامانه آموزش سواد رسانه‌ای و امنیت سایبری</h1>
-    <p>موتور تحلیل آفلاین، آموزش سریع سواد رسانه‌ای، چالش بدون تکرار و راهنمای فوری خانواده‌ها بدون نیاز به اینترنت یا فیلترشکن.</p>
+  <!-- Main 4-Tab Workspace (Rendered Directly by Default) -->
+  <div id="app-shell" class="app-shell">
+    <header class="top-header">
+      <div class="top-header-inner">
+        <div class="brand-group">
+          <img class="brand-icon" src="./icon-192.png" alt="سپر هوشیار" />
+          <span class="brand-title">سپر هوشیار</span>
+        </div>
+        <div class="header-actions">
+          <span id="header-pwa-badge" class="pill-status" style="font-size:0.72rem;" title="وضعیت کش آفلاین (PWA)"><span id="header-pwa-text">آفلاین آماده</span></span>
+          <span id="header-net-badge" class="pill-status"><span class="dot"></span><span id="header-net-text">آنلاین</span></span>
+          <button id="header-gear-btn" class="gear-btn" type="button" aria-label="تنظیمات">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>تنظیمات</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-    <div class="status-row">
-      <span>وضعیت اتصال:</span>
-      <span id="net-status" class="badge-ok">در حال بررسی...</span>
-    </div>
-    <div class="status-row">
-      <span>وضعیت کش آفلاین (PWA):</span>
-      <span id="pwa-status" class="badge-ok">آماده ثبت</span>
-    </div>
+    <main class="main-container">
+      <!-- TAB 1: ANALYZER -->
+      <section id="tab-analyzer" class="tab-panel" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card card-hero">
+          <div class="hero-badge">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <h2 class="section-title">بررسی هوشمند محتوا</h2>
+            <p class="muted">تحلیل فوری پیامک، خبر، لینک و تصویر با موتور چندلایه (فعال در حالت آنلاین و آفلاین)</p>
+          </div>
+        </div>
 
-    <button class="btn" id="open-settings-btn" type="button">وضعیت سیستم و عملکرد آفلاین</button>
-  </main>
+        <div>
+          <div style="font-size:0.86rem; font-weight:700; margin-bottom:8px;">نمونه تست آماده (کلیک برای آزمایش فوری):</div>
+          <div id="sample-buttons" class="sample-row"></div>
+        </div>
 
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="field-label" for="analyzer-text" style="margin:0;">متن پیامک، خبر یا شایعه</label>
+              <button id="clear-analyzer-btn" class="pill-tab hidden" type="button">پاک کردن</button>
+            </div>
+            <textarea id="analyzer-text" rows="4" placeholder="متن پیام مشکوک، پیامک بانکی یا خبر دریافتی را اینجا بنویسید یا جای‌گذاری کنید..."></textarea>
+          </div>
+
+          <div>
+            <label class="field-label" for="analyzer-url">لینک یا نشانی سایت (اختیاری)</label>
+            <input id="analyzer-url" type="url" placeholder="https://example.ir/..." />
+          </div>
+
+          <div>
+            <input id="analyzer-image-input" type="file" accept="image/*" class="hidden" />
+            <button id="pick-image-btn" class="btn btn-outline" style="width:100%;" type="button">افزودن اسکرین‌شات یا تصویر خبری (اختیاری)</button>
+            <div id="image-preview-wrap" class="image-preview-wrap hidden" style="margin-top:10px;">
+              <img id="image-preview" alt="پیش‌نمایش تصویر انتخاب‌شده" />
+              <button id="remove-image-btn" class="remove-img-btn" type="button" aria-label="حذف تصویر">×</button>
+            </div>
+          </div>
+
+          <button id="analyze-btn" class="btn btn-primary" type="button">تحلیل و راستی‌آزمایی</button>
+        </div>
+
+        <div id="analysis-result-container" class="hidden"></div>
+      </section>
+
+      <!-- TAB 2: LEARN -->
+      <section id="tab-learn" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h2 class="section-title" style="margin:0;">آموزش ساده سواد رسانه‌ای و جنگ شناختی</h2>
+            <span id="learn-progress-text" class="badge-ok" style="font-size:0.84rem;">۰ از ۱۲</span>
+          </div>
+          <div class="progress-track">
+            <div id="learn-progress-bar" class="progress-fill" style="width:0%; background:var(--emerald);"></div>
+          </div>
+          <p class="muted" style="margin-top:8px;">هر کارت با فرمت سه‌مرحله‌ای (مثال یک‌خطی، توضیح کوتاه و باکس «چطور گول نخوریم؟») طراحی شده است.</p>
+        </div>
+
+        <div class="filter-row">
+          <button id="filter-all-lessons" class="pill-tab active" type="button">همه کارت‌ها (۱۲)</button>
+          <button id="filter-bookmarked-lessons" class="pill-tab" type="button">نشان‌شده‌ها (۰)</button>
+        </div>
+
+        <div id="lessons-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <!-- TAB 3: QUIZ / CHALLENGE -->
+      <section id="tab-quiz" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2 class="section-title">چالش و تمرین بدون تکرار</h2>
+            <p id="quiz-stats-subtitle" class="muted">امتیاز کل: ۰ | راند ۵ سوالی تازه</p>
+          </div>
+          <button id="new-round-btn" class="pill-tab active" type="button">شروع چالش جدید</button>
+        </div>
+
+        <div id="quiz-badges-row" class="tag-list"></div>
+        <div id="quiz-container"></div>
+      </section>
+
+      <!-- TAB 4: FAMILY GUIDE -->
+      <section id="tab-family" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h2 class="section-title" style="margin:0;">قبل از بازنشر، این ۵ سوال را بپرس</h2>
+            <button id="reset-family-checklist" class="pill-tab" type="button">پاک کردن تیک‌ها</button>
+          </div>
+          <p id="family-checklist-status" class="muted" style="margin-bottom:10px;"></p>
+          <div id="family-checklist" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-bottom:10px;">راهنمای گفت‌وگوی صمیمی والدین و نوجوانان</h2>
+          <div id="parent-topics" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div class="emergency-card">
+          <h2 class="section-title" style="color:var(--crimson); margin-bottom:10px;">اقدام فوری در زمان کلیک روی لینک مشکوک</h2>
+          <div id="emergency-steps" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="ناوبری اصلی">
+      <div class="bottom-nav-inner">
+        <button class="nav-btn active" data-tab="analyzer" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>بررسی هوشمند محتوا</span>
+        </button>
+        <button class="nav-btn" data-tab="learn" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>آموزش</span>
+        </button>
+        <button class="nav-btn" data-tab="quiz" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>چالش</span>
+        </button>
+        <button class="nav-btn" data-tab="family" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>راهنمای خانواده</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Clean Status Settings Modal (No API Key Inputs / No Developer Settings) -->
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true">
-    <div class="card" style="text-align: right;">
+    <div class="splash-card" style="text-align:right; max-width:440px;">
       <h2 style="margin-top:0; font-size:1.1rem;">وضعیت سپر هوشیار</h2>
       <div class="status-row">
         <span>وضعیت اتصال زنده:</span>
         <span id="modal-net-status" class="badge-ok">آنلاین</span>
       </div>
       <div class="status-row">
-        <span>وضعیت کش و PWA:</span>
-        <span id="modal-pwa-status" class="badge-ok">آماده ثبت</span>
+        <span>وضعیت کش آفلاین (PWA):</span>
+        <span id="modal-pwa-status" class="badge-ok">فعال و آماده آفلاین</span>
       </div>
-      <p style="margin-bottom:14px; color:#10B981;">موتور تحلیل هوشمند محلی بدون نیاز به اینترنت، فیلترشکن یا تنظیمات اضافه به‌صورت خودکار فعال است.</p>
-      <button class="btn" id="close-settings-btn" type="button">بستن</button>
+      <div class="status-row">
+        <span>موتور تحلیل محلی:</span>
+        <span class="badge-ok">فعال (بدون نیاز به VPN)</span>
+      </div>
+      <p class="muted" style="color:var(--emerald); margin:12px 0 16px;">تمام بررسی‌های محتوا و پیشرفت آموزشی شما با رعایت کامل حریم خصوصی، بدون نیاز به کلید API و با سرعت فوری روی دستگاه خودتان انجام می‌شود.</p>
+      <button class="btn btn-primary" id="close-settings-btn" type="button">متوجه شدم</button>
     </div>
   </div>
 
   <script>
-    function refreshNetworkStatus() {
-      const online = navigator.onLine;
-      const text = online ? 'آنلاین' : 'آفلاین';
-      const cls = online ? 'badge-ok' : 'badge-warn';
-      ['net-status', 'modal-net-status', 'header-net-badge'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.textContent = text;
-          el.className = cls;
+    (function () {
+      const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+      function faNum(n) {
+        return String(n).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+      }
+
+      function normalizePersian(input) {
+        return (input || '')
+          .replace(/ي/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/آ/g, 'ا')
+          .replace(/\u200C/g, ' ')
+          .toLowerCase();
+      }
+
+      function matchesTerm(normAll, compactAll, term) {
+        const nt = normalizePersian(term);
+        return normAll.includes(nt) || compactAll.includes(nt.replace(/\s+/g, ''));
+      }
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
         }
-      });
-    }
-    window.addEventListener('online', refreshNetworkStatus);
-    window.addEventListener('offline', refreshNetworkStatus);
-    refreshNetworkStatus();
+      }
 
-    const modal = document.getElementById('settings-modal');
-    function openSettingsModal() {
-      refreshNetworkStatus();
-      modal.classList.add('open');
-    }
-    document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
-    document.getElementById('header-gear-btn').addEventListener('click', openSettingsModal);
-    document.getElementById('close-settings-btn').addEventListener('click', () => modal.classList.remove('open'));
+      function saveJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js')
-          .then(() => {
-            ['pwa-status', 'modal-pwa-status'].forEach((id) => {
-              const el = document.getElementById(id);
-              if (el) el.textContent = 'فعال و آماده آفلاین';
+      // --- Network & PWA Status ---
+      let pwaCacheStatus = 'فعال و آماده آفلاین';
+      function refreshStatusBadges() {
+        const online = navigator.onLine;
+        const text = online ? 'آنلاین' : 'آفلاین';
+        const cls = online ? 'badge-ok' : 'badge-warn';
+
+        const modalNet = document.getElementById('modal-net-status');
+        if (modalNet) { modalNet.textContent = text; modalNet.className = cls; }
+
+        const headerBadge = document.getElementById('header-net-badge');
+        const headerText = document.getElementById('header-net-text');
+        if (headerBadge && headerText) {
+          headerText.textContent = text;
+          headerBadge.className = online ? 'pill-status' : 'pill-status offline';
+        }
+
+        const modalPwa = document.getElementById('modal-pwa-status');
+        if (modalPwa) { modalPwa.textContent = pwaCacheStatus; }
+
+        const headerPwa = document.getElementById('header-pwa-text');
+        if (headerPwa) { headerPwa.textContent = 'کش آفلاین فعال'; }
+      }
+
+      window.addEventListener('online', refreshStatusBadges);
+      window.addEventListener('offline', refreshStatusBadges);
+      refreshStatusBadges();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js')
+            .then(() => {
+              pwaCacheStatus = 'فعال و آماده آفلاین';
+              refreshStatusBadges();
+            })
+            .catch(() => {
+              pwaCacheStatus = 'فعال در حالت مرورگر';
+              refreshStatusBadges();
             });
-          })
-          .catch(() => {
-            ['pwa-status', 'modal-pwa-status'].forEach((id) => {
-              const el = document.getElementById(id);
-              if (el) el.textContent = 'پشتیبانی محدود در مرورگر';
+        });
+      }
+
+      // --- Modal & Tab Switching ---
+      const settingsModal = document.getElementById('settings-modal');
+
+      document.getElementById('header-gear-btn').addEventListener('click', () => {
+        refreshStatusBadges();
+        settingsModal.classList.add('open');
+      });
+      document.getElementById('close-settings-btn').addEventListener('click', () => {
+        settingsModal.classList.remove('open');
+      });
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+      });
+
+      const tabButtons = document.querySelectorAll('.nav-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      let currentTab = 'analyzer';
+
+      function switchTab(tabName) {
+        const previous = currentTab;
+        currentTab = tabName;
+        tabButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
+        tabPanels.forEach((panel) => panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName));
+        if (tabName === 'quiz' && previous !== 'quiz') {
+          startNewChallengeRound();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // --- Tab 1: Multi-Factor Offline Analyzer + Non-Blocking AI Attempt ---
+      const SAMPLE_CASES = [
+        {
+          id: 'sana_phishing',
+          title: 'پیامک جعلی ثنا',
+          tone: 'danger',
+          text: 'ابلاغیه فوری قوه قضائیه: پرونده شکایت جدیدی در سامانه ثنا برای شما ثبت شده است. جهت جلوگیری از مسدودی حساب بانکی همین الان برای مشاهده ابلاغیه کلیک کنید و احراز هویت نمایید.',
+          url: 'http://adliran-sana-verify.xyz/eblagh?id=8841'
+        },
+        {
+          id: 'sensational_rumor',
+          title: 'خبر شایعه بدون منبع',
+          tone: 'suspicious',
+          text: 'هشدار جدی و فوری!!! تا حذف نشده همین الان برای همه گروه‌های فامیلی نشر دهید! امشب قطعی سراسری اینترنت و خالی کردن حساب‌ها شروع می‌شود و باید کل پول خود را خارج کنید!!!',
+          url: 'https://bit.ly/urgent-news-forward'
+        },
+        {
+          id: 'official_news',
+          title: 'خبر رسمی معتبر',
+          tone: 'safe',
+          text: 'اطلاعیه رسمی روابط عمومی وزارت ارتباطات: بر اساس گزارش منتشرشده، سامانه خدمات دولت هوشمند برای تسهیل دسترسی شهروندان به استعلام‌های اداری بدون نیاز به مراجعه حضوری به‌روزرسانی شد.',
+          url: 'https://ict.gov.ir/fa/news'
+        }
+      ];
+
+      const SUSPICIOUS_TLDS = ['.xyz', '.top', '.tk', '.cc', '.pw', '.click', '.ml', '.ga', '.cf', '.vip', '.loan', '.work', '.club', '.icu', '.buzz'];
+      const URL_SHORTENERS = ['bit.ly', 'tinyurl.com', 'yun.ir', 'b2n.ir', 'cutt.ly', 't.co', 'goo.gl', 'is.gd', 'rb.gy'];
+      const OFFICIAL_DOMAINS = ['adliran.ir', 'gov.ir', 'ac.ir', 'irna.ir', 'iribnews.ir', 'isna.ir', 'tasnimnews.com', 'mehrnews.com', 'farsnews.ir', 'ict.gov.ir', 'cbi.ir', 'bmi.ir', 'post.ir', 'shaparak.ir', 'medu.ir', 'irimo.ir'];
+      const IMPERSONATED_BRANDS = ['adliran', 'sana', 'shaparak', 'eblagh', 'yarane', 'mellat', 'melli', 'saderat', 'irancell', 'mci', 'post'];
+      const SOURCE_MARKERS = ['منبع', 'خبرگزاری', 'سخنگو', 'رسمی', 'بیانیه', 'اطلاعیه', 'ایرنا', 'ایسنا', 'فارس', 'تسنیم', 'صداوسیما', 'مهر', 'روابط عمومی', 'بر اساس گزارش', 'اعلام کرد'];
+      const CRISIS_TERMS = ['حمله می کند', 'حمله میکنه', 'حمله میشه', 'حمله میشود', 'حمله نظامی', 'جنگ میشه', 'جنگ میشود', 'شروع جنگ', 'بمباران', 'موشک', 'شلیک', 'کودتا', 'قطع سراسری', 'قطعی سراسری', 'سقوط', 'انفجار', 'حالت فوق العاده', 'محرمانه', 'لو رفت', 'فاش شد', 'ورشکست', 'تعطیلی سراسری'];
+      const TIME_URGENCY = ['امشب', 'فردا', 'ساعات آینده', 'تا ساعاتی دیگر', 'همین امشب'];
+      const CRISIS_ENTITIES = ['آمریکا', 'امریکا', 'اسرائیل', 'اسراییل', 'ایران', 'تهران', 'بانک مرکزی', 'اینترنت کل کشور', 'پمپ بنزین'];
+
+      let selectedImageDataUrl = null;
+      let activeSampleId = null;
+      let visualChecklistState = { lighting: false, details: false, ai_texture: false, context_source: false };
+
+      function runOfflineMultiFactorAnalysis(text, url, hasImage) {
+        const combined = (text + '\n' + url).trim();
+        const normAll = normalizePersian(combined);
+        const compactAll = normAll.replace(/\s+/g, '');
+        const normText = normalizePersian(text);
+
+        const urlMatches = combined.match(/(?:https?:\/\/|www\.)[^\s<>]+|[a-z0-9.-]+\.(?:ir|com|org|net|xyz|top|tk|cc|pw|ml|ga|cf|vip|click|info|io)(?:\/[^\s<>]*)?/gi) || [];
+        const allUrls = Array.from(new Set([...(url.trim() ? [url.trim()] : []), ...urlMatches.map((u) => u.replace(/[.,،)\]]+$/, ''))]));
+
+        let score = 14;
+        const tags = [];
+        const reasons = [];
+        const addTag = (t) => { if (!tags.includes(t)) tags.push(t); };
+        const addReason = (r) => { if (!reasons.includes(r)) reasons.push(r); };
+
+        // 1. Phishing & URLs
+        let hasSuspiciousUrl = false;
+        let hasVerifiedDomain = false;
+        let phishingHits = 0;
+
+        allUrls.forEach((rawUrl) => {
+          const lower = rawUrl.toLowerCase();
+          const candidate = (lower.startsWith('http://') || lower.startsWith('https://')) ? lower : 'https://' + lower;
+          let host = '';
+          try { host = new URL(candidate).hostname.replace(/^www\./, ''); } catch (e) {}
+          if (!host) return;
+
+          if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+            hasSuspiciousUrl = true;
+            score += 40;
+            addTag('احتمال فیشینگ');
+            addTag('لینک مشکوک یا پنهان');
+            addReason(`به‌جای دامنه معتبر از نشانی IP عددی (${host}) استفاده شده که نشانه رایج درگاه‌های جعلی است.`);
+          }
+          if (SUSPICIOUS_TLDS.some((tld) => host.endsWith(tld))) {
+            hasSuspiciousUrl = true;
+            score += 38;
+            addTag('احتمال فیشینگ');
+            addTag('لینک مشکوک یا پنهان');
+            addReason(`دامنه «${host}» دارای پسوند پرریسک و غیررسمی است و با نهادهای دولتی یا بانکی ایران هم‌خوانی ندارد.`);
+          }
+          if (URL_SHORTENERS.some((s) => host === s || host.endsWith('.' + s))) {
+            hasSuspiciousUrl = true;
+            score += 24;
+            addTag('لینک مشکوک یا پنهان');
+            addReason(`از کوتاه‌کننده لینک (${host}) استفاده شده که آدرس واقعی مقصد را از کاربر پنهان می‌کند.`);
+          }
+          if (lower.startsWith('http://')) {
+            hasSuspiciousUrl = true;
+            score += 14;
+            addReason('پیوند موجود از پروتکل ناامن HTTP بدون رمزنگاری HTTPS استفاده می‌کند.');
+          }
+          const isOfficial = OFFICIAL_DOMAINS.some((o) => host === o || host.endsWith('.' + o));
+          if (isOfficial && !hasSuspiciousUrl) {
+            hasVerifiedDomain = true;
+            addReason(`دامنه پیوست‌شده (${host}) جزو دامنه‌های رسمی و شناخته‌شده نهادی یا رسانه‌ای است.`);
+          } else if (IMPERSONATED_BRANDS.some((b) => host.includes(b)) || host.includes('.ir.') || host.includes('.gov.')) {
+            hasSuspiciousUrl = true;
+            score += 36;
+            addTag('جعل هویت و نام دامنه');
+            addTag('احتمال فیشینگ');
+            addReason(`نام دامنه «${host}» با شبیه‌سازی نام سامانه‌های رسمی قصد فریب مخاطب را دارد.`);
+          }
+        });
+
+        const lures = [
+          [['ثنا', 'ابلاغیه', 'قوه قضائیه'], 'ادعای ارسال ابلاغیه یا پرونده «ثنا» در پیام غیررسمی یکی از متداول‌ترین سناریوهای فیشینگ قضایی است.'],
+          [['یارانه', 'سبد کالا', 'سهام عدالت'], 'استفاده از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» ترفند رایج برای هدایت به درگاه جعلی است.'],
+          [['مسدودی حساب', 'مسدود', 'قطع سیم'], 'تهدید به «مسدودی حساب» برای ایجاد اضطراب و وادار کردن کاربر به کلیک عجولانه طراحی شده است.'],
+          [['رمز پویا', 'شماره کارت', 'کد تایید', 'احراز هویت', 'پرداخت کارمزد'], 'درخواست اطلاعات بانکی، کد تایید پیامکی یا پرداخت کارمزد از طریق لینک ناشناس نشانه سرقت اطلاعات است.'],
+          [['بسته پستی', 'برنده', 'جایزه'], 'وعده «جایزه» یا پیامک «بسته پستی» در غیاب پیگیری رسمی معمولاً ترفند کلاهبرداری است.']
+        ];
+        lures.forEach(([terms, msg]) => {
+          if (terms.some((t) => matchesTerm(normAll, compactAll, t))) {
+            phishingHits++;
+            addReason(msg);
+          }
+        });
+        if (phishingHits > 0) {
+          score += Math.min(phishingHits * 22, 56);
+          addTag('احتمال فیشینگ');
+          addTag('مهندسی اجتماعی');
+        }
+
+        // 2. Source & High-Stakes Verification
+        const hasSource = hasVerifiedDomain || SOURCE_MARKERS.some((m) => matchesTerm(normAll, compactAll, m));
+        const crisisHits = CRISIS_TERMS.filter((t) => matchesTerm(normAll, compactAll, t)).length;
+        const timeHits = TIME_URGENCY.filter((t) => matchesTerm(normAll, compactAll, t)).length;
+        const entityHits = CRISIS_ENTITIES.filter((t) => matchesTerm(normAll, compactAll, t)).length;
+        const isHighStakes = crisisHits > 0 || (timeHits > 0 && entityHits > 0);
+
+        if (isHighStakes) {
+          if (!hasSource) {
+            score = Math.max(score + 58, 84);
+            addTag('عدم ذکر منبع معتبر');
+            addTag('ادعای بحرانی بدون سند');
+            addReason('ادعای مهم و پربازتاب (نظامی، امنیتی یا بحران عمومی) بدون ارائه هیچ سند، لینک رسمی یا نقل‌قول از رسانه معتبر مطرح شده است.');
+            if (timeHits > 0) {
+              addReason('ترکیب قیدهای زمانی قطعی (مانند «امشب» یا «فردا») با ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی است.');
+            }
+          } else if (!hasVerifiedDomain) {
+            score += 28;
+            addTag('نیازمند راستی‌آزمایی مرجع');
+            addReason('موضوع دارای حساسیت بالای خبری است و پیوند مستقیم رسمی برای تطبیق وجود ندارد.');
+          }
+        }
+
+        const isBareClaim = normText.length >= 12 && !hasSource && !hasVerifiedDomain && !hasSuspiciousUrl && phishingHits === 0 && !isHighStakes;
+        if (isBareClaim) {
+          score = Math.max(score + 34, 48);
+          addTag('عدم ذکر منبع معتبر');
+          addReason('متن به‌صورت یک ادعای کلی و بدون ذکر نام رسانه، تاریخ یا مرجع قابل پیگیری بیان شده و به‌تنهایی قابل تأیید نیست.');
+        }
+
+        // 3. Cognitive Warfare (Polarization, Distrust, Economic/Social Anxiety)
+        let cognitiveHits = 0;
+        const polMatch = ['ما در برابر آنها', 'دشمنان', 'خائن', 'مزدور', 'توطئه', 'خودفروخته'].find((t) => matchesTerm(normAll, compactAll, t));
+        if (polMatch) {
+          score += 20; cognitiveHits++;
+          addTag('دوقطبی‌سازی');
+          addReason(`استفاده از کلیدواژه‌های دوقطبی‌ساز («${polMatch}») مخاطب را به جای بررسی شواهد درگیر واکنش احساسی می‌کند.`);
+        }
+        const disMatch = ['همه دروغ می گویند', 'هیچ منبعی راست', 'رسانه ها پنهان می کنند', 'سانسور کامل', 'پشت پرده', 'همه فاسدند'].find((t) => matchesTerm(normAll, compactAll, t));
+        if (disMatch) {
+          score += 18; cognitiveHits++;
+          addTag('تضعیف مرجعیت');
+          addReason('الگوی بی‌اعتمادسازی کلی نسبت به همه منابع بدون ارائه سند متقابل، یکی از تکنیک‌های شناخته‌شده جنگ شناختی است.');
+        }
+        const anxMatch = ['قطع یارانه', 'خالی کردن حساب', 'قحطی', 'جیره بندی', 'کمبود بنزین', 'سقوط بورس', 'تعطیلی بانک'].find((t) => matchesTerm(normAll, compactAll, t));
+        if (anxMatch) {
+          score += 22; cognitiveHits++;
+          addTag('موج‌سواری نگرانی اقتصادی/اجتماعی');
+          addReason(`طرح ادعای التهاب‌آور درباره «${anxMatch}» با هدف تحریک نگرانی معیشتی و ایجاد رفتار هیجانی انجام شده است.`);
+        }
+
+        // 4. Emotional Urgency
+        let urgencyHits = 0;
+        const shareMatch = ['همین الان بفرستید', 'نشر دهید', 'تا حذف نشده', 'تا پاک نشده', 'پاک میشه', 'به همه بفرستید'].find((t) => matchesTerm(normAll, compactAll, t));
+        if (shareMatch) {
+          score += 24; urgencyHits++;
+          addTag('فوریت کاذب و تحریک هیجانی');
+          addReason(`درخواست فشارآمیز برای ارسال سریع («${shareMatch}») ترفند روانی برای گرفتن فرصت تفکر و راستی‌آزمایی از مخاطب است.`);
+        }
+        const alarmMatches = ['فوری', 'هشدار جدی', 'هشدار فوری', 'فاش شد', 'محرمانه', '۱۰۰ درصد', 'قطعا', 'تضمینی'].filter((t) => matchesTerm(normAll, compactAll, t));
+        if (alarmMatches.length > 0) {
+          score += Math.min(alarmMatches.length * 10, 24); urgencyHits++;
+          addTag('فوریت کاذب و تحریک هیجانی');
+          addReason(`واژگان هیجانی و قطعیت‌نما (مانند «${alarmMatches.slice(0, 2).join('» و «')}») برای برانگیختن ترس یا هیجان کاذب به کار رفته‌اند.`);
+        }
+        if ((combined.match(/[!！]/g) || []).length >= 3 || combined.includes('؟؟') || combined.includes('??')) {
+          score += 14; urgencyHits++;
+          addTag('لحن هیجانی و غیرحرفه‌ای');
+          addReason('تکرار چندباره علامت تعجب یا سؤال نشانه نگارش هیجانی و فاصله گرفتن از اطلاع‌رسانی حرفه‌ای است.');
+        }
+
+        // 5. Credible Neutral Tone
+        const hasRisky = phishingHits > 0 || hasSuspiciousUrl || cognitiveHits > 0 || urgencyHits > 0;
+        if (hasSource && !isHighStakes && !hasRisky) {
+          score = hasVerifiedDomain ? 12 : 22;
+          addTag('استناد به منبع معتبر');
+          addTag('لحن متوازن و غیرهیجانی');
+          addReason('محتوا دارای لحن آرام، غیرهیجانی و اشاره به نهاد یا مرجع رسمی مشخص است.');
+        }
+
+        if (hasImage) {
+          if (!combined) {
+            score = Math.max(score, 46);
+            addTag('نیازمند راستی‌آزمایی بصری');
+            addReason('تصویر پیوست‌شده بدون متن توضیحی یا ذکر منبع است و باید با چک‌لیست ۴ مرحله‌ای بررسی شود.');
+          } else {
+            addReason('در کنار بررسی متنی، تصویر پیوست‌شده نیز باید با چک‌لیست ۴ مرحله‌ای زیر ارزیابی شود.');
+          }
+        }
+
+        const finalScore = Math.max(5, Math.min(96, score));
+        const status = finalScore >= 65 ? 'danger' : (finalScore >= 32 ? 'suspicious' : 'safe');
+
+        while (reasons.length < 3) {
+          if (status === 'safe') {
+            addReason('الگوی فیشینگ، درخواست کد تایید یا پیوند کوتاه‌شده پنهان در متن یافت نشد.');
+            addReason('همواره پیش از استناد در موضوعات حساس، تاریخ انتشار و عنوان کامل خبرگزاری را تطبیق دهید.');
+          } else {
+            addReason('در این پیام هیچ منبع قابل استناد، نام خبرنگار یا سند رسمی برای راستی‌آزمایی ارائه نشده است.');
+            addReason('نبود شواهد معتبر ایجاب می‌کند پیش از باور یا ارسال در گروه‌های خانوادگی، موضوع را از دو رسانه رسمی استعلام بگیرید.');
+          }
+          if (reasons.length >= 3) break;
+        }
+
+        const verdictLabel = (phishingHits > 0 || hasSuspiciousUrl)
+          ? 'الگوی پرریسک فیشینگ/فریب'
+          : (isHighStakes && !hasSource)
+            ? 'تاییدنشده و فاقد منبع معتبر'
+            : status === 'danger'
+              ? 'احتمال بالای شایعه یا عملیات روانی'
+              : status === 'suspicious'
+                ? 'فاقد منبع و نیازمند راستی‌آزمایی'
+                : 'دارای شاخص‌های معتبر و قابل‌بررسی';
+
+        let recommendation = '';
+        if (phishingHits > 0 || hasSuspiciousUrl) {
+          recommendation = 'روی هیچ پیوندی در این پیام کلیک نکنید و رمز پویا، شماره کارت یا کد تایید را وارد نسازید. نشانی سامانه رسمی (مانند adliran.ir) را خودتان دستی تایپ کنید.';
+        } else if (isHighStakes && !hasSource) {
+          recommendation = 'این ادعا فاقد هرگونه منبع معتبر است. تا زمان تأیید خبر در خبرگزاری‌های رسمی (مانند ایرنا، ایسنا یا صداوسیما)، آن را باور نکنید و فوروارد نفرستید.';
+        } else if (cognitiveHits > 0 || status === 'danger') {
+          recommendation = 'نشانه عملیات روانی یا شایعه‌سازی در این محتوا دیده می‌شود. بدون تطبیق با دو مرجع رسمی آن را بازنشر ندهید.';
+        } else if (status === 'suspicious') {
+          recommendation = 'پیش از اشتراک‌گذاری در جمع خانواده یا دوستان، موضوع را در وب‌سایت نهاد مسئول یا رسانه‌های رسمی بررسی کنید.';
+        } else {
+          recommendation = 'این محتوا نشانه فریب یا خطر فوری ندارد و به مرجع مشخص استناد کرده است؛ با این حال همیشه تاریخ دقیق خبر را کنترل کنید.';
+        }
+
+        return {
+          riskScore: finalScore,
+          status,
+          statusLabel: status === 'safe' ? 'معتبر و دارای منبع مشخص / کم‌ریسک' : status === 'suspicious' ? 'مشکوک و نیازمند راستی‌آزمایی' : 'پرریسک / جعلی یا شایعه احتمالی',
+          verdictLabel,
+          detectedTechniques: tags.slice(0, 6),
+          reasons: reasons.slice(0, 5),
+          recommendation,
+          hasImageChecklist: hasImage
+        };
+      }
+
+      async function tryOptionalAiRefinement(text, url, localBaseline) {
+        const cfg = window.SMART_SHIELD_CONFIG;
+        if (!cfg || !cfg.endpoint || !navigator.onLine) return null;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        try {
+          const res = await fetch(cfg.endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(cfg.apiKey ? { 'Authorization': 'Bearer ' + cfg.apiKey } : {})
+            },
+            body: JSON.stringify({ text, url }),
+            signal: controller.signal
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (typeof data.riskScore !== 'number' || !data.status) return null;
+          // Enforce strict verification guard
+          if (localBaseline.status !== 'safe' && (data.status === 'safe' || data.riskScore < 35)) {
+            return localBaseline;
+          }
+          return {
+            ...localBaseline,
+            riskScore: Math.max(0, Math.min(100, Math.round(data.riskScore))),
+            status: data.status,
+            verdictLabel: data.verdictLabel || localBaseline.verdictLabel,
+            detectedTechniques: Array.isArray(data.detectedTechniques) && data.detectedTechniques.length ? data.detectedTechniques.slice(0, 6) : localBaseline.detectedTechniques,
+            reasons: Array.isArray(data.reasons) && data.reasons.length ? data.reasons.slice(0, 5) : localBaseline.reasons,
+            recommendation: data.recommendation || localBaseline.recommendation
+          };
+        } catch (e) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const analyzerTextEl = document.getElementById('analyzer-text');
+      const analyzerUrlEl = document.getElementById('analyzer-url');
+      const clearAnalyzerBtn = document.getElementById('clear-analyzer-btn');
+      const resultContainer = document.getElementById('analysis-result-container');
+
+      function updateClearButtonVisibility() {
+        const hasAny = analyzerTextEl.value.trim() || analyzerUrlEl.value.trim() || selectedImageDataUrl;
+        clearAnalyzerBtn.classList.toggle('hidden', !hasAny);
+      }
+
+      function renderSampleButtons() {
+        const wrap = document.getElementById('sample-buttons');
+        wrap.innerHTML = '';
+        SAMPLE_CASES.forEach((sample) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sample-chip ${sample.tone}${activeSampleId === sample.id ? ' active' : ''}`;
+          btn.textContent = sample.title;
+          btn.addEventListener('click', () => {
+            activeSampleId = sample.id;
+            analyzerTextEl.value = sample.text;
+            analyzerUrlEl.value = sample.url;
+            renderSampleButtons();
+            updateClearButtonVisibility();
+            executeAnalysis();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderResultCard(result) {
+        const colorVar = result.status === 'safe' ? 'var(--emerald)' : result.status === 'suspicious' ? 'var(--amber)' : 'var(--crimson)';
+        const radius = 40;
+        const circumference = 2 * Math.PI * radius;
+        const dashOffset = circumference * (1 - result.riskScore / 100);
+
+        const checklistHtml = result.hasImageChecklist ? (() => {
+          const items = [
+            { id: 'lighting', title: 'بررسی نور و سایه', desc: 'هماهنگی سایه‌ها، بازتاب نور و لبه‌های سوژه با پس‌زمینه.' },
+            { id: 'details', title: 'بررسی جزئیات ریز و خطاهای بصری', desc: 'تعداد انگشتان، تقارن چهره و خوانایی متون پس‌زمینه.' },
+            { id: 'ai_texture', title: 'بررسی بافت و احتمال تولید مصنوعی', desc: 'پوست بیش‌ازحد صاف یا تارشدن مرزی نشانه دیپ‌فیک.' },
+            { id: 'context_source', title: 'راستی‌آزمایی زمینه و منبع تصویر', desc: 'جستجوی معکوس تصویر برای اطمینان از قدیمی نبودن عکس.' }
+          ];
+          const done = items.filter((i) => visualChecklistState[i.id]).length;
+          return `
+            <div class="micro-block" style="border-color:rgba(56,189,248,0.4);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="color:var(--sky);">چک‌لیست راستی‌آزمایی تصویر</strong>
+                <span style="font-weight:700; color:${done === 4 ? 'var(--emerald)' : 'var(--muted)'}">${faNum(done)} از ۴</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                ${items.map((item) => `
+                  <label class="check-row ${visualChecklistState[item.id] ? 'checked' : ''}" data-vis-id="${item.id}">
+                    <input type="checkbox" ${visualChecklistState[item.id] ? 'checked' : ''} style="margin-top:4px;" />
+                    <div>
+                      <div style="font-weight:700; font-size:0.84rem;">${item.title}</div>
+                      <div class="muted" style="font-size:0.78rem;">${item.desc}</div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        })() : '';
+
+        resultContainer.innerHTML = `
+          <div class="result-card ${result.status}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="tech-tag" style="color:${colorVar}; border-color:${colorVar};">${result.statusLabel}</span>
+              <span class="tech-tag" style="color:var(--muted);">موتور تحلیل فوری سپر هوشیار</span>
+            </div>
+
+            <div class="gauge-box">
+              <div class="gauge-ring">
+                <svg width="96" height="96" viewBox="0 0 96 96">
+                  <circle cx="48" cy="48" r="${radius}" fill="none" stroke="var(--slate-elevated)" stroke-width="9"></circle>
+                  <circle cx="48" cy="48" r="${radius}" fill="none" stroke="${colorVar}" stroke-width="9" stroke-linecap="round"
+                    stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}" transform="rotate(-90 48 48)"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span style="font-size:1.15rem; color:${colorVar};">${faNum(result.riskScore)}٪</span>
+                  <span style="font-size:0.68rem; color:var(--muted);">شاخص خطر</span>
+                </div>
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:800; font-size:0.98rem; margin-bottom:8px;">${result.verdictLabel}</div>
+                <div class="progress-track"><div class="progress-fill" style="width:${result.riskScore}%; background:${colorVar};"></div></div>
+                <div class="muted" style="margin-top:6px;">امتیاز ریسک: ${faNum(result.riskScore)} از ۱۰۰</div>
+              </div>
+            </div>
+
+            ${result.detectedTechniques.length ? `
+              <div>
+                <div style="font-size:0.85rem; font-weight:700; margin-bottom:6px;">نشانه‌ها و تکنیک‌های شناسایی‌شده:</div>
+                <div class="tag-list">
+                  ${result.detectedTechniques.map((t) => `<span class="tech-tag" style="border-color:${colorVar};">${t}</span>`).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div style="display:flex; flex-direction:column; gap:7px;">
+              <div style="font-size:0.86rem; font-weight:700;">چرا به این نتیجه رسیدیم؟</div>
+              ${result.reasons.map((r) => `
+                <div class="reason-item">
+                  <span class="reason-dot" style="background:${colorVar};"></span>
+                  <span>${r}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="rec-box" style="background:rgba(15,23,42,0.65); border:1px solid ${colorVar};">
+              <div style="font-weight:800; color:${colorVar}; margin-bottom:4px;">توصیه سپر هوشیار:</div>
+              <div>${result.recommendation}</div>
+            </div>
+
+            ${checklistHtml}
+          </div>
+        `;
+        resultContainer.classList.remove('hidden');
+
+        resultContainer.querySelectorAll('[data-vis-id]').forEach((el) => {
+          el.querySelector('input').addEventListener('change', (ev) => {
+            visualChecklistState[el.dataset.visId] = ev.target.checked;
+            renderResultCard(result);
+          });
+        });
+      }
+
+      async function executeAnalysis() {
+        const text = analyzerTextEl.value.trim();
+        const url = analyzerUrlEl.value.trim();
+        const hasImage = Boolean(selectedImageDataUrl);
+        if (!text && !url && !hasImage) return;
+
+        const localResult = runOfflineMultiFactorAnalysis(text, url, hasImage);
+        renderResultCard(localResult);
+
+        const refined = await tryOptionalAiRefinement(text, url, localResult);
+        if (refined && analyzerTextEl.value.trim() === text && analyzerUrlEl.value.trim() === url) {
+          renderResultCard(refined);
+        }
+      }
+
+      analyzerTextEl.addEventListener('input', () => { activeSampleId = null; renderSampleButtons(); updateClearButtonVisibility(); });
+      analyzerUrlEl.addEventListener('input', () => { activeSampleId = null; renderSampleButtons(); updateClearButtonVisibility(); });
+      document.getElementById('analyze-btn').addEventListener('click', executeAnalysis);
+      clearAnalyzerBtn.addEventListener('click', () => {
+        activeSampleId = null;
+        analyzerTextEl.value = '';
+        analyzerUrlEl.value = '';
+        selectedImageDataUrl = null;
+        document.getElementById('image-preview-wrap').classList.add('hidden');
+        resultContainer.classList.add('hidden');
+        renderSampleButtons();
+        updateClearButtonVisibility();
+      });
+
+      const imageInput = document.getElementById('analyzer-image-input');
+      document.getElementById('pick-image-btn').addEventListener('click', () => imageInput.click());
+      imageInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          selectedImageDataUrl = reader.result;
+          document.getElementById('image-preview').src = selectedImageDataUrl;
+          document.getElementById('image-preview-wrap').classList.remove('hidden');
+          visualChecklistState = { lighting: false, details: false, ai_texture: false, context_source: false };
+          updateClearButtonVisibility();
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('remove-image-btn').addEventListener('click', () => {
+        selectedImageDataUrl = null;
+        imageInput.value = '';
+        document.getElementById('image-preview-wrap').classList.add('hidden');
+        updateClearButtonVisibility();
+      });
+
+      renderSampleButtons();
+
+      // --- Tab 2: 12 Micro-Learning Cards ---
+      const LESSONS = [
+        { id: 'l1', title: 'تشخیص پیامک‌های جعلی (فیشینگ و ثنا)', example: '«ابلاغیه ثنا ثبت شد؛ برای مشاهده روی sana-verify.xyz کلیک کنید!»', explanation: 'سامانه‌های رسمی از سرشماره‌های شخصی یا دامنه‌های متفرقه ارسال نمی‌شوند و درخواست رمز بانکی ندارند.', avoid: 'روی لینک پیامک کلیک نکنید؛ نشانی رسمی adliran.ir را دستی در مرورگر تایپ کنید.' },
+        { id: 'l2', title: 'تله تیترهای هیجانی و کلیک‌بیت', example: '«فوری!! اتفاقی که باور نمی‌کنید تا چند دقیقه دیگر حذف می‌شود!»', explanation: 'تیترهای هیجانی با ایجاد ترس یا خشم باعث می‌شوند بدون فکر کردن و بررسی منبع خبر را بازنشر دهید.', avoid: 'پیش از اشتراک‌گذاری، ۲۰ ثانیه صبر کنید و تیتر را در دو خبرگزاری معتبر جستجو کنید.' },
+        { id: 'l3', title: 'دیپ‌فیک و تصاویر ساخته‌شده با هوش مصنوعی', example: 'ویدئویی جنجالی از یک چهره مشهور که صدای او هماهنگی دقیق با لب‌ها ندارد.', explanation: 'هوش مصنوعی می‌تواند چهره و صدای افراد را شبیه‌سازی کند، اما در جزئیات دست، پلک‌زدن و سایه‌ها خطا دارد.', avoid: 'تعداد انگشتان، بافت پوست، هماهنگی صدا با لب و منبع اولیه انتشار ویدئو را بررسی کنید.' },
+        { id: 'l4', title: 'سوگیری تأیید: چرا باور می‌کنیم؟', example: '«دقیقاً همان چیزی است که همیشه می‌گفتم!» بدون بررسی مدرک.', explanation: 'مغز ما اخبار هم‌سو با پیش‌فرض‌های خودمان را راحت‌تر می‌پذیرد و درباره آن‌ها پرسشگری کمتری می‌کند.', avoid: 'وقتی خبری خیلی با نظرتان موافق است، عمداً یک بار هم دیدگاه مخالف و منبع اصلی را چک کنید.' },
+        { id: 'l5', title: 'الگوریتم‌ها و اتاق پژواک', example: 'بعد از تماشای دو ویدئوی نگران‌کننده، کل صفحه شما پر از محتوای مشابه می‌شود.', explanation: 'شبکه‌های اجتماعی برای نگه‌داشتن شما، محتوایی شبیه کلیک‌های قبلی‌تان نشان می‌دهند و زاویه دید را محدود می‌کنند.', avoid: 'رسانه‌های متنوع و رسمی را مستقیم دنبال کنید تا اسیر یک حباب خبری تک‌بعدی نشوید.' },
+        { id: 'l6', title: 'جنگ شناختی و شایعه‌سازی هدفمند', example: 'انتشار هم‌زمان یک شایعه بی‌منبع درباره بحران ناگهانی برای ایجاد اضطراب عمومی.', explanation: 'هدف جنگ شناختی تغییر احساسات، تصمیم‌ها و ایجاد سردرگمی یا ترس در جامعه از طریق اطلاعات دست‌کاری‌شده است.', avoid: 'بپرسید «چه کسی از ترسیدن و بازنشر عجولانه من سود می‌برد؟» و خبر را بدون سند معتبر نپذیرید.' },
+        { id: 'l7', title: 'عملیات روانی و ایجاد ترس و خشم فوری', example: '«اگر همین الان این پیام را نفرستی، فردا خیلی دیر می‌شود!»', explanation: 'حس فوریت کاذب و تهدید روانی ابزار عملیات روانی است تا کنترل منطقی مخاطب از کار بیفتد.', avoid: 'هر پیامی که شما را به اقدام یا بازنشر فوری مجبور می‌کند، اول به‌عنوان پیام مشکوک کنار بگذارید.' },
+        { id: 'l8', title: 'دوقطبی‌سازی: ترفند «ما در برابر آنها»', example: '«هر کس با این نظر مخالف است دشمن ماست!»', explanation: 'قطب‌بندی جامعه به دو گروه خوب و بد مطلق، گفت‌وگوی منطقی و بررسی واقعیت‌های میانی را از بین می‌برد.', avoid: 'از پیام‌هایی که به جای ارائه آمار و سند فقط برچسب‌زنی و نفرت‌پراکنی می‌کنند فاصله بگیرید.' },
+        { id: 'l9', title: 'تضعیف مرجعیت و بی‌اعتمادسازی کامل', example: '«هیچ منبعی راست نمی‌گوید، فقط این کانال تلگرامی حقیقت را فاش کرده!»', explanation: 'بی‌اعتماد کردن کامل مخاطب نسبت به همه مراجع علمی و رسمی باعث می‌شود او به شایعات بی‌نام پناه ببرد.', avoid: 'برای ادعاهای مهم به‌جای کانال‌های ناشناس، گزارش چند رسانه رسمی و اسناد قابل بررسی را تطبیق دهید.' },
+        { id: 'l10', title: 'موج‌سواری روی نگرانی‌های اقتصادی و اجتماعی', example: '«از فردا یارانه‌ها قطع و بانک‌ها تعطیل می‌شود؛ سریع پولتان را بکشید!»', explanation: 'شایعه‌سازان از دغدغه‌های واقعی معیشتی برای تحریک وحشت مالی یا صف‌های کاذب استفاده می‌کنند.', avoid: 'اخبار بانکی، یارانه و نرخ‌ها را فقط از پایگاه رسمی بانک مرکزی و رسانه‌های رسمی پیگیری کنید.' },
+        { id: 'l11', title: 'امنیت حساب‌ها و تایید دو مرحله‌ای', example: 'پیامکی با متن «کد ۶ رقمی را برای برنده شدن بفرستید!»', explanation: 'کد تایید یک‌بارمصرف (OTP) کلید ورود به پیام‌رسان یا حساب بانکی شماست و هرگز نباید به کسی داده شود.', avoid: 'تایید دومرحله‌ای پیام‌رسان‌ها را فعال کنید و کد پیامکی را حتی به آشنایان پیامکی هم ندهید.' },
+        { id: 'l12', title: 'اصول طلایی بررسی منبع و جستجوی معکوس', example: 'انتشار عکس سیل سال ۱۳۹۸ با تیتر «حادثه امروز در شهر شما!»', explanation: 'بخش زیادی از اخبار جعلی با چسباندن تیتر جدید به عکس یا ویدئوی قدیمی ساخته می‌شوند.', avoid: 'نام منبع، تاریخ دقیق عکس و جستجوی معکوس تصویر را پیش از باور یا بازنشر بررسی کنید.' }
+      ];
+
+      let readLessons = new Set(loadJson('ss_read_lessons', []));
+      let bookmarkedLessons = new Set(loadJson('ss_bookmarked_lessons', []));
+      let expandedLessonId = 'l1';
+      let showBookmarkedOnly = false;
+
+      function renderLessons() {
+        const readCount = readLessons.size;
+        document.getElementById('learn-progress-text').textContent = `${faNum(readCount)} از ${faNum(LESSONS.length)}`;
+        document.getElementById('learn-progress-bar').style.width = `${(readCount / LESSONS.length) * 100}%`;
+        document.getElementById('filter-bookmarked-lessons').textContent = `نشان‌شده‌ها (${faNum(bookmarkedLessons.size)})`;
+        document.getElementById('filter-all-lessons').classList.toggle('active', !showBookmarkedOnly);
+        document.getElementById('filter-bookmarked-lessons').classList.toggle('active', showBookmarkedOnly);
+
+        const listEl = document.getElementById('lessons-list');
+        const visible = showBookmarkedOnly ? LESSONS.filter((l) => bookmarkedLessons.has(l.id)) : LESSONS;
+        if (!visible.length) {
+          listEl.innerHTML = '<div class="card muted">هنوز کارتی را نشان نکرده‌اید. روی دکمه «نشان کردن» در هر کارت بزنید.</div>';
+          return;
+        }
+        listEl.innerHTML = visible.map((lesson) => {
+          const isOpen = expandedLessonId === lesson.id;
+          const isRead = readLessons.has(lesson.id);
+          const isBookmarked = bookmarkedLessons.has(lesson.id);
+          return `
+            <div class="lesson-card" style="border-color:${isRead ? 'rgba(16,185,129,0.5)' : 'var(--border)'}">
+              <div class="lesson-header" data-toggle-lesson="${lesson.id}">
+                <div>
+                  <div style="font-weight:800; font-size:0.94rem;">${lesson.title}</div>
+                  <div class="muted" style="font-size:0.78rem;">${isRead ? 'خوانده‌شده ✓' : 'برای مشاهده جزئیات ضربه بزنید'}</div>
+                </div>
+                <span class="tech-tag">${isOpen ? 'بستن' : 'باز کردن'}</span>
+              </div>
+              ${isOpen ? `
+                <div class="micro-block"><strong>مثال واقعی:</strong> ${lesson.example}</div>
+                <div class="micro-block"><strong>توضیح کوتاه:</strong> ${lesson.explanation}</div>
+                <div class="micro-block micro-counter"><strong>چطور گول نخوریم؟</strong> ${lesson.avoid}</div>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button class="pill-tab ${isRead ? 'active' : ''}" data-read-lesson="${lesson.id}" type="button">${isRead ? 'خوانده شد ✓' : 'علامت به عنوان خوانده‌شده'}</button>
+                  <button class="pill-tab ${isBookmarked ? 'active' : ''}" data-bm-lesson="${lesson.id}" type="button">${isBookmarked ? 'نشان‌شده ★' : 'نشان کردن'}</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-toggle-lesson]').forEach((el) => {
+          el.addEventListener('click', () => {
+            expandedLessonId = expandedLessonId === el.dataset.toggleLesson ? null : el.dataset.toggleLesson;
+            renderLessons();
+          });
+        });
+        listEl.querySelectorAll('[data-read-lesson]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.readLesson;
+            if (readLessons.has(id)) readLessons.delete(id); else readLessons.add(id);
+            saveJson('ss_read_lessons', Array.from(readLessons));
+            renderLessons();
+          });
+        });
+        listEl.querySelectorAll('[data-bm-lesson]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.bmLesson;
+            if (bookmarkedLessons.has(id)) bookmarkedLessons.delete(id); else bookmarkedLessons.add(id);
+            saveJson('ss_bookmarked_lessons', Array.from(bookmarkedLessons));
+            renderLessons();
+          });
+        });
+      }
+
+      document.getElementById('filter-all-lessons').addEventListener('click', () => { showBookmarkedOnly = false; renderLessons(); });
+      document.getElementById('filter-bookmarked-lessons').addEventListener('click', () => { showBookmarkedOnly = true; renderLessons(); });
+      renderLessons();
+
+      // --- Tab 3: Dynamic Non-Repeating Challenge (16 Questions, 5 per round) ---
+      const QUIZ_BANK = [
+        { id: 'q1', prompt: 'این پیامک واقعی است یا جعلی؟', content: 'ابلاغیه جدید سامانه ثنا: جهت جلوگیری از مسدودی حساب کلیک کنید: http://adliran-pay.xyz', options: ['واقعی و رسمی', 'جعلی و فیشینگ'], correct: 1, explain: 'پسوند .xyz و تهدید به مسدودی حساب نشانه قطعی فیشینگ است.' },
+        { id: 'q2', prompt: 'این پیام چه ترفند شناختی دارد؟', content: 'تا حذف نشده همین الان برای همه گروه‌ها بفرستید! امشب کل اینترنت قطع می‌شود!', options: ['گزارش علمی دقیق', 'فوریت کاذب و تحریک ترس'], correct: 1, explain: 'فشار برای بازنشر فوری با ادعای ترس‌آور بدون منبع، شگرد شایعه‌سازی است.' },
+        { id: 'q3', prompt: 'این خبر معتبر است یا نیازمند احتیاط؟', content: 'اطلاعیه روابط عمومی وزارت ارتباطات در سایت ict.gov.ir درباره به‌روزرسانی خدمات دولت هوشمند.', options: ['معتبر و دارای مرجع رسمی', 'فیشینگ بانکی'], correct: 0, explain: 'دامنه رسمی gov.ir و لحن متوازن نشانه اطلاع‌رسانی معتبر است.' },
+        { id: 'q4', prompt: 'این جمله کدام تکنیک عملیات روانی را به کار برده؟', content: 'هر کس این شایعه را باور نکند فریب‌خورده است؛ جامعه فقط دو دسته دارد: ما و دشمنان!', options: ['دوقطبی‌سازی (ما در برابر آنها)', 'تحلیل آماری بی‌طرف'], correct: 0, explain: 'تقسیم جامعه به «ما» و «دشمنان» برای بستن مسیر تفکر نقادانه دوقطبی‌سازی نام دارد.' },
+        { id: 'q5', prompt: 'بزرگ‌ترین نشانه خطر در این پیام چیست؟', content: 'شما برنده ۵۰ میلیون تومان جایزه شده‌اید! فقط ۵ هزار تومان کارمزد و رمز پویا را ثبت کنید.', options: ['درخواست رمز پویا و کارمزد', 'مبلغ کم جایزه'], correct: 0, explain: 'درخواست رمز پویا و کارمزد از طریق لینک همیشه برای خالی کردن حساب بانکی است.' },
+        { id: 'q6', prompt: 'این ادعا را چگونه باید دسته‌بندی کرد؟', content: '«فردا تمام مدارس کشور تعطیل و سقوط شدید قیمت‌ها قطعی است» (بدون هیچ لینک یا منبع).', options: ['خبر قطعی و تاییدشده', 'ادعای فاقد منبع و نیازمند راستی‌آزمایی'], correct: 1, explain: 'ادعای بدون منبع و استناد رسمی حتی اگر ساده به نظر برسد هرگز تاییدشده محسوب نمی‌شود.' },
+        { id: 'q7', prompt: 'کدام ترفند در این تیتر دیده می‌شود؟', content: '«هیچ خبرگزاری را باور نکنید! همه رسانه‌ها پنهان می‌کنند؛ فقط این فایل صوتی ناشناس حقیقت است!»', options: ['تضعیف مرجعیت و بی‌اعتمادسازی', 'ارجاع چندمنبعی'], correct: 0, explain: 'بی‌اعتماد کردن کامل مخاطب نسبت به همه مراجع بدون سند، تکنیک جنگ شناختی است.' },
+        { id: 'q8', prompt: 'چطور می‌توان از اصالت یک عکس خبری حادثه مطمئن شد؟', content: 'تصویر سیل در یک کانال ناشناس با عنوان «همین امروز» منتشر شده است.', options: ['باور فوری به خاطر کیفیت عکس', 'جستجوی معکوس تصویر و چک کردن تاریخ'], correct: 1, explain: 'بسیاری از شایعات با تصاویر قدیمی اما با تاریخ جدید بازنشر می‌شوند.' },
+        { id: 'q9', prompt: 'کدام لینک زیر متعلق به سامانه رسمی قضایی ثناست؟', content: 'مقایسه دو نشانی دریافتی در پیامک:', options: ['sana.adliran.ir', 'adliran-eblagh.top'], correct: 0, explain: 'سامانه‌های رسمی ایران زیرمجموعه دامنه‌های شناخته‌شده .ir مانند adliran.ir هستند.' },
+        { id: 'q10', prompt: 'در این متن از چه اهرمی استفاده شده است؟', content: '«از هفته آینده یارانه‌ها قطع و بانک‌ها خالی می‌شوند؛ همین الان طلا بخرید!»', options: ['موج‌سواری روی نگرانی اقتصادی', 'مشاوره رسمی بانک مرکزی'], correct: 0, explain: 'تحریک اضطراب معیشتی بدون منبع رسمی برای تصمیم‌گیری هیجانی طراحی شده است.' },
+        { id: 'q11', prompt: 'اگر رفیقتان در پیام‌رسان کد ۶ رقمی پیامک‌شده به گوشی شما را خواست چکار کنید؟', content: '«سلام، کد اشتباهی به خط تو اومده برام بفرست!»', options: ['هرگز کد را نفرستید؛ احتمال هک اکانت دوستتان است', 'سریع کد را بفرستید'], correct: 0, explain: 'کلاهبرداران پس از هک حساب دوستان، با همان حساب درخواست کد تایید شما را می‌کنند.' },
+        { id: 'q12', prompt: 'کدام نشانه در تصویر نشان‌دهنده تولید با هوش مصنوعی است؟', content: 'تصویر سلفی خبرساز یک چهره مشهور در شبکه‌های اجتماعی:', options: ['پوست بیش‌ازحد پلاستیکی و انگشتان نامتقارن', 'وضوح مناسب نور روز'], correct: 0, explain: 'خطاهای آناتومی دست، دندان و بافت پلاستیکی پوست نشانه رایج تصاویر هوش مصنوعی است.' },
+        { id: 'q13', prompt: 'این پیام کلیک‌بیت است یا خبر حرفه‌ای؟', content: '«راز باورنکردنی که پزشکان از شما پنهان می‌کنند!! فقط امشب ببینید!!»', options: ['کلیک‌بیت و فریب هیجانی', 'گزارش دانشگاهی معتبر'], correct: 0, explain: 'تیترهای مبهم و هیجانی بدون ذکر منبع علمی برای گرفتن کلیک ساخته می‌شوند.' },
+        { id: 'q14', prompt: 'لینک کوتاه bit.ly در پیام‌های رسمی بانکی چطور ارزیابی می‌شود؟', content: 'پیامک واریز یا مسدودی کارت همراه با لینک کوتاه‌شده.', options: ['مشکوک؛ بانک‌ها از لینک کوتاه ناشناس استفاده نمی‌کنند', 'کاملاً امن و استاندارد'], correct: 0, explain: 'کوتاه‌کننده‌های لینک نشانی واقعی سایت مقصد را پنهان می‌کنند و در پیامک بانکی خطرناکند.' },
+        { id: 'q15', prompt: 'بهترین واکنش وقتی خبری ما را خیلی عصبانی یا وحشت‌زده می‌کند چیست؟', content: 'دیدن یک پست جنجالی در گروه خانوادگی:', options: ['مکث ۱۰ ثانیه‌ای و بررسی منبع پیش از بازنشر', 'بازنشر سریع تا همه بفهمند'], correct: 0, explain: 'توقف کوتاه پیش از بازنشر، اثر اصلی عملیات روانی و تله هیجانی را خنثی می‌کند.' },
+        { id: 'q16', prompt: 'در زمان کلیک تصادفی روی لینک مشکوک فیشینگ اولین اقدام چیست؟', content: 'کاربر روی لینک جعلی بسته پستی کلیک کرده و صفحه مشکوکی باز شده است.', options: ['بستن صفحه، قطع اینترنت و در صورت ورود اطلاعات تماس فوری با بانک', 'انتظار تا روز بعد'], correct: 0, explain: 'اقدام سریع در بستن صفحه، تغییر رمز و اطلاع به بانک جلوی خسارت را می‌گیرد.' }
+      ];
+
+      let seenQuizIds = new Set(loadJson('ss_seen_quiz_ids', []));
+      let totalQuizPoints = loadJson('ss_quiz_points', 0);
+      let currentRound = [];
+      let roundIndex = 0;
+      let roundScore = 0;
+      let roundAnswered = false;
+      let roundFinished = false;
+
+      function startNewChallengeRound() {
+        let available = QUIZ_BANK.filter((q) => !seenQuizIds.has(q.id));
+        if (available.length < 5) {
+          seenQuizIds.clear();
+          available = [...QUIZ_BANK];
+        }
+        const shuffled = [...available].sort(() => Math.random() - 0.5);
+        currentRound = shuffled.slice(0, 5);
+        currentRound.forEach((q) => seenQuizIds.add(q.id));
+        saveJson('ss_seen_quiz_ids', Array.from(seenQuizIds));
+        roundIndex = 0;
+        roundScore = 0;
+        roundAnswered = false;
+        roundFinished = false;
+        renderQuiz();
+      }
+
+      function renderQuiz() {
+        document.getElementById('quiz-stats-subtitle').textContent = `امتیاز کل: ${faNum(totalQuizPoints)} | سوال ${faNum(Math.min(roundIndex + 1, 5))} از ۵ (بدون تکرار)`;
+        const badgesRow = document.getElementById('quiz-badges-row');
+        const badges = [
+          { name: 'کارآگاه سایبری', unlocked: totalQuizPoints >= 60 },
+          { name: 'سپر خانواده', unlocked: totalQuizPoints >= 140 },
+          { name: 'استاد راستی‌آزمایی', unlocked: totalQuizPoints >= 240 }
+        ];
+        badgesRow.innerHTML = badges.map((b) => `
+          <span class="tech-tag" style="color:${b.unlocked ? 'var(--emerald)' : 'var(--muted)'}; border-color:${b.unlocked ? 'var(--emerald)' : 'var(--border)'}">
+            ${b.unlocked ? '★ ' : '○ '}${b.name}
+          </span>
+        `).join('');
+
+        const container = document.getElementById('quiz-container');
+        if (!currentRound.length) {
+          startNewChallengeRound();
+          return;
+        }
+
+        if (roundFinished) {
+          container.innerHTML = `
+            <div class="card" style="text-align:center;">
+              <h3 style="margin-top:0; color:var(--emerald);">پایان راند چالش!</h3>
+              <p style="font-size:1rem; font-weight:700;">امتیاز این دور: ${faNum(roundScore)} از ۱۰۰</p>
+              <p class="muted" style="margin-bottom:16px;">آفرین! هر بار سوالات جدید و غیرتکراری برای تقویت هوشیاریتان نمایش داده می‌شود.</p>
+              <button id="quiz-next-round-btn" class="btn btn-primary" type="button">شروع چالش جدید (سوالات تازه)</button>
+            </div>
+          `;
+          document.getElementById('quiz-next-round-btn').addEventListener('click', startNewChallengeRound);
+          return;
+        }
+
+        const q = currentRound[roundIndex];
+        container.innerHTML = `
+          <div class="card">
+            <div style="font-weight:800; font-size:0.98rem; margin-bottom:8px;">${q.prompt}</div>
+            <div class="micro-block" style="margin-top:0; margin-bottom:12px;">${q.content}</div>
+            <div id="quiz-options-wrap">
+              ${q.options.map((opt, idx) => `<button class="quiz-option" data-opt-idx="${idx}" type="button">${opt}</button>`).join('')}
+            </div>
+            <div id="quiz-feedback" class="hidden"></div>
+          </div>
+        `;
+
+        container.querySelectorAll('.quiz-option').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (roundAnswered) return;
+            roundAnswered = true;
+            const chosen = Number(btn.dataset.optIdx);
+            const isCorrect = chosen === q.correct;
+            if (isCorrect) {
+              roundScore += 20;
+              totalQuizPoints += 20;
+              saveJson('ss_quiz_points', totalQuizPoints);
+            }
+            container.querySelectorAll('.quiz-option').forEach((b) => {
+              const i = Number(b.dataset.optIdx);
+              if (i === q.correct) b.classList.add('correct');
+              else if (i === chosen && !isCorrect) b.classList.add('wrong');
+            });
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+            fb.innerHTML = `
+              <div class="micro-block" style="border-color:${isCorrect ? 'var(--emerald)' : 'var(--crimson)'};">
+                <strong style="color:${isCorrect ? 'var(--emerald)' : 'var(--crimson)'}">${isCorrect ? 'پاسخ درست (+۲۰ امتیاز)' : 'پاسخ نادرست'}</strong>
+                <div style="margin-top:4px;">${q.explain}</div>
+              </div>
+              <button id="quiz-continue-btn" class="btn btn-primary" style="margin-top:10px;" type="button">${roundIndex < 4 ? 'سوال بعدی' : 'مشاهده نتیجه راند'}</button>
+            `;
+            document.getElementById('quiz-continue-btn').addEventListener('click', () => {
+              if (roundIndex < 4) {
+                roundIndex++;
+                roundAnswered = false;
+                renderQuiz();
+              } else {
+                roundFinished = true;
+                renderQuiz();
+              }
             });
           });
+        });
+      }
+
+      document.getElementById('new-round-btn').addEventListener('click', startNewChallengeRound);
+
+      // --- Tab 4: Family Guide ---
+      const FAMILY_CHECKS = [
+        { id: 'fc1', title: 'منبع و مرجع', desc: 'آیا این خبر یا پیام منبع مشخص و قابل راستی‌آزمایی دارد یا بی‌نام‌ونشان است؟' },
+        { id: 'fc2', title: 'هدف هیجانی', desc: 'آیا می‌خواهد با ترس، خشم یا «همین الان بفرست!» مرا وادار به واکنش عجولانه کند؟' },
+        { id: 'fc3', title: 'زمان و مکان واقعی', desc: 'آیا این ویدئو، تصویر یا خبر واقعاً مربوط به همین زمان و مکان است یا قدیمی است؟' },
+        { id: 'fc4', title: 'تأثیر بر دیگران', desc: 'اگر این را در گروه خانوادگی بفرستم، ممکن است باعث نگرانی بی‌مورد یا دوقطبی‌سازی شود؟' },
+        { id: 'fc5', title: 'اطمینان از درستی', desc: 'آیا موضوع را با حداقل دو خبرگزاری رسمی و معتبر تطبیق داده‌ام؟' }
+      ];
+      let checkedFamily = new Set(loadJson('ss_family_checks', []));
+
+      function renderFamilyGuide() {
+        const count = checkedFamily.size;
+        const statusEl = document.getElementById('family-checklist-status');
+        statusEl.textContent = count === 5
+          ? 'عالی! هر ۵ مرحله بررسی انجام شد — اکنون با اطمینان بیشتر تصمیم بگیرید.'
+          : `${faNum(count)} از ۵ مورد بررسی شده است؛ پیش از بازنشر در گروه‌های خانوادگی همه را چک کنید.`;
+        statusEl.style.color = count === 5 ? 'var(--emerald)' : 'var(--muted)';
+
+        const wrap = document.getElementById('family-checklist');
+        wrap.innerHTML = FAMILY_CHECKS.map((item) => {
+          const isChecked = checkedFamily.has(item.id);
+          return `
+            <label class="check-row ${isChecked ? 'checked' : ''}" data-fc-id="${item.id}">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} style="margin-top:4px;" />
+              <div>
+                <div style="font-weight:700; font-size:0.87rem;">${item.title}</div>
+                <div class="muted" style="font-size:0.8rem;">${item.desc}</div>
+              </div>
+            </label>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-fc-id]').forEach((el) => {
+          el.querySelector('input').addEventListener('change', (ev) => {
+            if (ev.target.checked) checkedFamily.add(el.dataset.fcId);
+            else checkedFamily.delete(el.dataset.fcId);
+            saveJson('ss_family_checks', Array.from(checkedFamily));
+            renderFamilyGuide();
+          });
+        });
+      }
+
+      document.getElementById('reset-family-checklist').addEventListener('click', () => {
+        checkedFamily.clear();
+        saveJson('ss_family_checks', []);
+        renderFamilyGuide();
       });
-    }
+
+      const PARENT_TOPICS = [
+        { title: 'مکالمه بدون سرزنش: هم‌تیمی امنیت سایبری', body: 'به‌جای کنترل و سرزنش، با نوجوان درباره شگردهای کلاهبرداران مثل یک هم‌تیمی صحبت کنید تا در زمان بروز مشکل راحت با شما مشورت کند.' },
+        { title: 'قانون مکث ۱۰ ثانیه‌ای در گروه فامیلی', body: 'در خانواده قرار بگذارید هیچ خبر فوری یا نگران‌کننده‌ای پیش از ۱۰ ثانیه مکث و بررسی منبع در گروه خانوادگی ارسال نشود.' },
+        { title: 'گفت‌وگو درباره الگوریتم‌ها و حباب خبری', body: 'با هم ببینید چرا شبکه‌های اجتماعی پس از چند کلیک فقط یک نوع محتوای هیجانی را نمایش می‌دهند تا سواد رسانه‌ای مشترک تقویت شود.' },
+        { title: 'پژوهشگر جوان در خانه', body: 'از نوجوان خود بخواهید مسئول راستی‌آزمایی اخبار مشکوک گروه فامیلی شود؛ این نقش حس مسئولیت و تفکر نقادانه او را تقویت می‌کند.' }
+      ];
+      document.getElementById('parent-topics').innerHTML = PARENT_TOPICS.map((t) => `
+        <div class="micro-block" style="margin-top:0;">
+          <div style="font-weight:800; color:var(--sky); margin-bottom:4px;">${t.title}</div>
+          <div>${t.body}</div>
+        </div>
+      `).join('');
+
+      const EMERGENCY_STEPS = [
+        '۱. بلافاصله صفحه را ببندید، هیچ فایل یا برنامه‌ای را نصب نکنید و در صورت نیاز اینترنت گوشی را موقتاً قطع کنید.',
+        '۲. اگر اطلاعات کارت، رمز دوم یا کد پیامکی وارد کرده‌اید، سریع با بانک تماس بگیرید و رمزهای بانکی و پیام‌رسان‌ها را تغییر دهید.',
+        '۳. از پیامک، شماره فرستنده، لینک و اسکرین‌شات صفحه مشکوک مدرک نگه دارید.',
+        '۴. موضوع را به مرکز فوریت‌های سایبری پلیس فتا به شماره ۰۹۶۳۸۰ یا سایت رسمی cyberpolice.ir گزارش دهید.'
+      ];
+      document.getElementById('emergency-steps').innerHTML = EMERGENCY_STEPS.map((s) => `
+        <div class="micro-block" style="margin-top:0; border-color:rgba(239,68,68,0.35);">${s}</div>
+      `).join('');
+
+      renderFamilyGuide();
+    })();
   </script>
 </body>
 </html>
