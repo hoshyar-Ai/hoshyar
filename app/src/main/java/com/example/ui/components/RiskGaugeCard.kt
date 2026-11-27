@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dangerous
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LabelImportant
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Shield
@@ -62,6 +65,7 @@ import com.example.ui.theme.SlateElevated
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RiskGaugeCard(
     result: AnalysisResult,
@@ -206,7 +210,7 @@ fun RiskGaugeCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = result.verdictTitle,
+                        text = result.verdictLabel,
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -225,6 +229,52 @@ fun RiskGaugeCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
+                }
+            }
+
+            // Detected techniques tags
+            if (result.detectedTechniques.isNotEmpty()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("detected_techniques_section")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.LabelImportant,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "نشانه‌ها و تکنیک‌های شناسایی‌شده:",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        result.detectedTechniques.forEach { technique ->
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = accentColor.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = technique,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -346,9 +396,9 @@ fun RiskGaugeCard(
                                 )
                             }
                             Text(
-                                text = "${toPersianDigits(completedCount)} از ۳",
+                                text = "${toPersianDigits(completedCount)} از ${toPersianDigits(checklistItems.size)}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (completedCount == 3) EmeraldSafe else TextSecondary
+                                color = if (completedCount == checklistItems.size && checklistItems.isNotEmpty()) EmeraldSafe else TextSecondary
                             )
                         }
 
@@ -394,7 +444,7 @@ fun RiskGaugeCard(
                             }
                         }
 
-                        if (completedCount == 3) {
+                        if (checklistItems.isNotEmpty() && completedCount == checklistItems.size) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -406,7 +456,7 @@ fun RiskGaugeCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "آفرین! هر ۳ مرحله بررسی بصری را با دقت انجام دادید.",
+                                    text = "آفرین! هر ${toPersianDigits(checklistItems.size)} مرحله بررسی بصری را با دقت انجام دادید.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = EmeraldSafe
                                 )

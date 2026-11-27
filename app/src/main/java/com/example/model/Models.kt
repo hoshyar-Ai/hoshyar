@@ -14,8 +14,8 @@ enum class RiskStatus(val label: String) {
 }
 
 enum class AnalysisSource(val label: String) {
-    ONLINE_AI("تحلیل هوشمند آنلاین (GPT-4o-mini)"),
-    OFFLINE_HEURISTIC("موتور تحلیل هوشمند آفلاین")
+    ONLINE_AI("تحلیل هوشمند سپر هوشیار"),
+    OFFLINE_HEURISTIC("موتور تحلیل فوری سپر هوشیار")
 }
 
 data class VisualChecklistItem(
@@ -28,7 +28,8 @@ data class VisualChecklistItem(
 data class AnalysisResult(
     val riskScore: Int,
     val status: RiskStatus,
-    val verdictTitle: String,
+    val verdictLabel: String,
+    val detectedTechniques: List<String> = emptyList(),
     val reasons: List<String>,
     val recommendation: String,
     val source: AnalysisSource,

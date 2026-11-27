@@ -121,12 +121,12 @@
       <span id="pwa-status" class="badge-ok">آماده ثبت</span>
     </div>
 
-    <button class="btn" id="open-settings-btn" type="button">تنظیمات کلید API و وضعیت آفلاین</button>
+    <button class="btn" id="open-settings-btn" type="button">وضعیت سیستم و عملکرد آفلاین</button>
   </main>
 
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true">
     <div class="card" style="text-align: right;">
-      <h2 style="margin-top:0; font-size:1.1rem;">تنظیمات سپر هوشیار</h2>
+      <h2 style="margin-top:0; font-size:1.1rem;">وضعیت سپر هوشیار</h2>
       <div class="status-row">
         <span>وضعیت اتصال زنده:</span>
         <span id="modal-net-status" class="badge-ok">آنلاین</span>
@@ -135,14 +135,8 @@
         <span>وضعیت کش و PWA:</span>
         <span id="modal-pwa-status" class="badge-ok">آماده ثبت</span>
       </div>
-      <p style="margin-bottom:10px; color:#10B981;">بدون نیاز به کلید API یا اینترنت و فیلترشکن، موتور تحلیل محلی آفلاین به‌صورت خودکار فعال است.</p>
-      <label for="api-key-input" style="font-size:0.85rem;">کلید اختیاری OpenAI (gpt-4o-mini):</label>
-      <input id="api-key-input" class="input" type="password" placeholder="sk-..." />
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button class="btn" id="save-key-btn" type="button">ذخیره کلید</button>
-        <button class="btn" id="clear-key-btn" type="button" style="background:#334155;">پاک کردن</button>
-        <button class="btn" id="close-settings-btn" type="button" style="background:#1E293B; border:1px solid #334155;">بستن</button>
-      </div>
+      <p style="margin-bottom:14px; color:#10B981;">موتور تحلیل هوشمند محلی بدون نیاز به اینترنت، فیلترشکن یا تنظیمات اضافه به‌صورت خودکار فعال است.</p>
+      <button class="btn" id="close-settings-btn" type="button">بستن</button>
     </div>
   </div>
 
@@ -164,25 +158,13 @@
     refreshNetworkStatus();
 
     const modal = document.getElementById('settings-modal');
-    const keyInput = document.getElementById('api-key-input');
     function openSettingsModal() {
       refreshNetworkStatus();
-      keyInput.value = localStorage.getItem('openai_api_key') || '';
       modal.classList.add('open');
     }
     document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
     document.getElementById('header-gear-btn').addEventListener('click', openSettingsModal);
     document.getElementById('close-settings-btn').addEventListener('click', () => modal.classList.remove('open'));
-    document.getElementById('save-key-btn').addEventListener('click', () => {
-      const val = keyInput.value.trim();
-      if (val) localStorage.setItem('openai_api_key', val);
-      else localStorage.removeItem('openai_api_key');
-      modal.classList.remove('open');
-    });
-    document.getElementById('clear-key-btn').addEventListener('click', () => {
-      keyInput.value = '';
-      localStorage.removeItem('openai_api_key');
-    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

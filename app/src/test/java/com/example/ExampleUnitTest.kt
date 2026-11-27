@@ -22,7 +22,8 @@ class ExampleUnitTest {
         assertNotEquals(RiskStatus.SAFE, result.status)
         assertEquals(RiskStatus.DANGER, result.status)
         assertTrue(result.riskScore >= 75)
-        assertTrue(result.verdictTitle.contains("فاقد منبع"))
+        assertTrue(result.verdictLabel.contains("فاقد منبع"))
+        assertTrue(result.detectedTechniques.contains("عدم ذکر منبع معتبر"))
         assertTrue(result.reasons.size in 3..5)
     }
 
@@ -47,6 +48,7 @@ class ExampleUnitTest {
         )
         assertEquals(RiskStatus.DANGER, result.status)
         assertTrue(result.riskScore >= 65)
+        assertTrue(result.detectedTechniques.contains("احتمال فیشینگ"))
         assertTrue(result.reasons.size in 3..5)
     }
 
@@ -70,6 +72,7 @@ class ExampleUnitTest {
         )
         assertEquals(RiskStatus.SAFE, result.status)
         assertTrue(result.riskScore < 32)
+        assertTrue(result.detectedTechniques.contains("استناد به منبع معتبر"))
         assertTrue(result.reasons.size in 3..5)
     }
 
@@ -125,5 +128,42 @@ class ExampleUnitTest {
         assertEquals(5, round4.questions.size)
         assertEquals(5, round4.questions.map { it.id }.toSet().size)
         assertTrue(round4.questions.any { it.id !in first15Ids })
+    }
+
+    @Test
+    fun `offline heuristic flags polarization, distrust, and panic triggers clearly`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "توطئه دشمنان برای قحطی و جیره‌بندی و سقوط بورس! همه دروغ می‌گویند، همین الان بفرستید!",
+            url = "",
+            hasImage = false
+        )
+        assertEquals(RiskStatus.DANGER, result.status)
+        assertTrue(result.riskScore >= 65)
+        assertTrue(result.detectedTechniques.contains("دوقطبی‌سازی"))
+        assertTrue(result.detectedTechniques.contains("تضعیف مرجعیت"))
+        assertTrue(result.detectedTechniques.contains("موج‌سواری نگرانی اقتصادی/اجتماعی"))
+        assertTrue(result.reasons.size in 3..5)
+    }
+
+    @Test
+    fun `strict verification guard prevents marking unverified crisis claim as safe`() {
+        val localBaseline = OfflineHeuristicAnalyzer.analyze(
+            text = "آمریکا امشب به ایران حمله میکند",
+            url = "",
+            hasImage = false
+        )
+        val mistakenSafeAiResult = localBaseline.copy(
+            riskScore = 10,
+            status = RiskStatus.SAFE,
+            verdictLabel = "تایید شده",
+            reasons = listOf("به نظر مشکلی ندارد")
+        )
+        val guarded = OfflineHeuristicAnalyzer.applyStrictVerificationGuard(
+            aiResult = mistakenSafeAiResult,
+            localBaseline = localBaseline
+        )
+        assertNotEquals(RiskStatus.SAFE, guarded.status)
+        assertEquals(RiskStatus.DANGER, guarded.status)
+        assertTrue(guarded.riskScore >= 75)
     }
 }

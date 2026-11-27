@@ -101,7 +101,6 @@ fun SmartShieldApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
-    val savedApiKey by viewModel.savedApiKey.collectAsStateWithLifecycle()
     val userProgress by viewModel.userProgress.collectAsStateWithLifecycle()
 
     AnimatedContent(
@@ -163,7 +162,7 @@ fun SmartShieldApp(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Settings,
-                                    contentDescription = "تنظیمات",
+                                    contentDescription = "وضعیت سپر هوشیار",
                                     tint = TextPrimary
                                 )
                             }
@@ -219,8 +218,6 @@ fun SmartShieldApp(
                         AppTab.ANALYZER -> AnalyzerScreen(
                             uiState = uiState,
                             sampleCases = viewModel.sampleCases,
-                            hasApiKey = savedApiKey.isNotBlank(),
-                            isOnline = isOnline,
                             onTextChange = viewModel::updateInputText,
                             onUrlChange = viewModel::updateInputUrl,
                             onImageSelected = viewModel::selectImage,
@@ -258,10 +255,6 @@ fun SmartShieldApp(
             if (uiState.showSettingsDialog) {
                 SettingsDialog(
                     isOnline = isOnline,
-                    currentApiKey = savedApiKey,
-                    feedbackMessage = uiState.settingsFeedback,
-                    onSaveKey = viewModel::saveApiKey,
-                    onClearKey = viewModel::clearApiKey,
                     onDismiss = viewModel::closeSettings
                 )
             }

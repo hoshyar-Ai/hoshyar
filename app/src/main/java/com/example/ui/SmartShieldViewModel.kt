@@ -8,19 +8,17 @@ import com.example.data.ContentAnalyzerEngine
 import com.example.data.EducationalContent
 import com.example.data.NetworkMonitor
 import com.example.data.ProgressRepository
-import com.example.data.SettingsRepository
 import com.example.data.UserProgressSnapshot
 import com.example.model.AnalysisResult
 import com.example.model.AppTab
 import com.example.model.QuizQuestion
 import com.example.model.SampleTestCase
 import com.example.model.VisualChecklistItem
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,7 +34,6 @@ data class SmartShieldUiState(
     val analysisResult: AnalysisResult? = null,
     val visualChecklist: List<VisualChecklistItem> = defaultChecklist(),
     val activeSampleId: String? = null,
-    val settingsFeedback: String? = null,
     // Tab 2: Learning state
     val showBookmarkedLessonsOnly: Boolean = false,
     val expandedLessonIds: Set<String> = setOf("lesson_phishing_sana"),
@@ -56,31 +53,33 @@ private fun defaultChecklist(): List<VisualChecklistItem> = listOf(
     VisualChecklistItem(
         id = "lighting",
         title = "بررسی نور و سایه",
-        description = "آیا جهت سایه‌ها، بازتاب نور روی صورت و لبه‌های سوژه با پس‌زمینه هماهنگ است؟"
+        description = "آیا جهت سایه‌ها، بازتاب نور در چشم و سطوح و لبه‌های سوژه با پس‌زمینه هماهنگ است؟"
     ),
     VisualChecklistItem(
         id = "details",
-        title = "بررسی جزئیات دست و صورت",
-        description = "تعداد انگشتان، بافت پوست، دندان‌ها و نوشته‌های پس‌زمینه را برای تشخیص تصویر هوش مصنوعی چک کنید."
+        title = "بررسی جزئیات ریز و خطاهای بصری",
+        description = "تعداد انگشتان، تقارن چهره و دندان‌ها و خوانایی متن‌ها یا پلاک‌های پس‌زمینه را به دقت بررسی کنید."
     ),
     VisualChecklistItem(
-        id = "reverse_search",
-        title = "جستجوی معکوس تصویر",
-        description = "عکس را با ابزارهایی مثل Google Lens جستجو کنید تا ببینید متعلق به یک رویداد قدیمی یا کشور دیگر نباشد."
+        id = "ai_texture",
+        title = "بررسی بافت و احتمال تولید مصنوعی",
+        description = "صاف‌بودن غیرطبیعی پوست، تارشدن لبه‌های مو یا حالت پلاستیکی تصویر می‌تواند نشانه هوش مصنوعی یا دیپ‌فیک باشد."
+    ),
+    VisualChecklistItem(
+        id = "context_source",
+        title = "راستی‌آزمایی زمینه و منبع تصویر",
+        description = "تصویر را با جستجوی معکوس (مانند Google Lens) بررسی کنید تا مربوط به رویداد قدیمی یا مکان دیگری نباشد."
     )
 )
 
 class SmartShieldViewModel(application: Application) : AndroidViewModel(application) {
-    private val settingsRepository = SettingsRepository(application)
     private val progressRepository = ProgressRepository(application)
     private val networkMonitor = NetworkMonitor(application)
     private val analyzerEngine = ContentAnalyzerEngine(application, networkMonitor)
+    private var aiRefinementJob: Job? = null
 
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnlineFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), networkMonitor.isCurrentlyOnline())
-
-    val savedApiKey: StateFlow<String> = settingsRepository.openAiApiKeyFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
     val userProgress: StateFlow<UserProgressSnapshot> = progressRepository.progressFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserProgressSnapshot())
@@ -98,14 +97,14 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
         ),
         SampleTestCase(
             id = "sensational_rumor",
-            title = "خبر شایعه هیجانی",
-            badge = "شایعه فوری",
-            text = "هشدار جدی و فوری!!! تا حذف نشده همین الان برای همه گروه‌های فامیلی نشر دهید! بر اساس یک فایل فاش شده قطعاً از امشب کل شبکه بانکی متوقف می‌شود و باید ۱۰۰ درصد پول خود را خارج کنید!!!",
+            title = "خبر شایعه بدون منبع",
+            badge = "شایعه بدون منبع",
+            text = "هشدار جدی و فوری!!! تا حذف نشده همین الان برای همه گروه‌های فامیلی نشر دهید! امشب قطعی سراسری اینترنت و خالی کردن حساب‌ها شروع می‌شود و باید کل پول خود را خارج کنید!!!",
             url = "https://bit.ly/urgent-news-forward"
         ),
         SampleTestCase(
             id = "official_news",
-            title = "خبر معتبر رسمی",
+            title = "خبر رسمی معتبر",
             badge = "معتبر و امن",
             text = "اطلاعیه رسمی روابط عمومی وزارت ارتباطات: بر اساس گزارش منتشرشده، سامانه خدمات دولت هوشمند برای تسهیل دسترسی شهروندان به استعلام‌های اداری بدون نیاز به مراجعه حضوری به‌روزرسانی شد.",
             url = "https://ict.gov.ir/fa/news"
@@ -126,47 +125,26 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun openSettings() {
-        _uiState.update { it.copy(showSettingsDialog = true, settingsFeedback = null) }
+        _uiState.update { it.copy(showSettingsDialog = true) }
     }
 
     fun closeSettings() {
-        _uiState.update { it.copy(showSettingsDialog = false, settingsFeedback = null) }
-    }
-
-    fun saveApiKey(key: String) {
-        viewModelScope.launch {
-            settingsRepository.saveOpenAiApiKey(key)
-            _uiState.update {
-                it.copy(
-                    settingsFeedback = if (key.isBlank()) {
-                        "کلید پاک شد؛ تحلیل آفلاین فعال است."
-                    } else {
-                        "کلید API با موفقیت ذخیره شد."
-                    }
-                )
-            }
-        }
-    }
-
-    fun clearApiKey() {
-        viewModelScope.launch {
-            settingsRepository.clearOpenAiApiKey()
-            _uiState.update {
-                it.copy(settingsFeedback = "کلید پاک شد؛ تحلیل آفلاین فعال است.")
-            }
-        }
+        _uiState.update { it.copy(showSettingsDialog = false) }
     }
 
     // Tab 1: Analyzer
     fun updateInputText(value: String) {
+        aiRefinementJob?.cancel()
         _uiState.update { it.copy(inputText = value, activeSampleId = null) }
     }
 
     fun updateInputUrl(value: String) {
+        aiRefinementJob?.cancel()
         _uiState.update { it.copy(inputUrl = value, activeSampleId = null) }
     }
 
     fun selectImage(uri: Uri?) {
+        aiRefinementJob?.cancel()
         _uiState.update {
             it.copy(
                 selectedImageUri = uri,
@@ -176,6 +154,7 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun clearInputs() {
+        aiRefinementJob?.cancel()
         _uiState.update {
             it.copy(
                 inputText = "",
@@ -183,6 +162,7 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
                 selectedImageUri = null,
                 analysisResult = null,
                 activeSampleId = null,
+                isAnalyzing = false,
                 visualChecklist = defaultChecklist()
             )
         }
@@ -216,21 +196,43 @@ class SmartShieldViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isAnalyzing = true) }
-            delay(280)
-            val currentKey = settingsRepository.openAiApiKeyFlow.first()
-            val result = analyzerEngine.analyze(
-                text = current.inputText,
-                url = current.inputUrl,
-                imageUri = current.selectedImageUri,
-                apiKey = currentKey
+        val capturedText = current.inputText
+        val capturedUrl = current.inputUrl
+        val capturedImage = current.selectedImageUri
+
+        // 1. Instant 100% reliable local heuristic result with zero blocking or delay
+        val localResult = analyzerEngine.analyzeInstantLocal(
+            text = capturedText,
+            url = capturedUrl,
+            imageUri = capturedImage
+        )
+        _uiState.update {
+            it.copy(
+                isAnalyzing = false,
+                analysisResult = localResult
             )
-            _uiState.update {
-                it.copy(
-                    isAnalyzing = false,
-                    analysisResult = result
-                )
+        }
+
+        // 2. Non-blocking internal AI refinement attempt (strict 3.5s abortable timeout)
+        aiRefinementJob?.cancel()
+        aiRefinementJob = viewModelScope.launch {
+            val refined = analyzerEngine.tryAiRefinement(
+                text = capturedText,
+                url = capturedUrl,
+                imageUri = capturedImage,
+                localBaseline = localResult
+            )
+            if (refined != null) {
+                _uiState.update { latest ->
+                    val inputsUnchanged = latest.inputText == capturedText &&
+                        latest.inputUrl == capturedUrl &&
+                        latest.selectedImageUri == capturedImage
+                    if (inputsUnchanged && latest.analysisResult != null) {
+                        latest.copy(analysisResult = refined)
+                    } else {
+                        latest
+                    }
+                }
             }
         }
     }

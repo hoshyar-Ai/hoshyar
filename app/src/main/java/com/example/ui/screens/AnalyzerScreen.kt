@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
@@ -82,8 +81,6 @@ import com.example.ui.theme.TrustBlue
 fun AnalyzerScreen(
     uiState: SmartShieldUiState,
     sampleCases: List<SampleTestCase>,
-    hasApiKey: Boolean,
-    isOnline: Boolean,
     onTextChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onImageSelected: (Uri?) -> Unit,
@@ -152,11 +149,7 @@ fun AnalyzerScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = if (hasApiKey && isOnline) {
-                                "حالت ترکیبی فعال: هوش مصنوعی آنلاین + تحلیلگر آفلاین"
-                            } else {
-                                "موتور تحلیل هوشمند آفلاین آماده بررسی فوری متن، لینک و تصویر است"
-                            },
+                            text = "تحلیل فوری پیامک، خبر، لینک و تصویر با موتور هوشمند (فعال در حالت آنلاین و آفلاین)",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -496,7 +489,7 @@ fun AnalyzerScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = if (hasApiKey && isOnline) Icons.Filled.AutoAwesome else Icons.Filled.VerifiedUser,
+                            imageVector = Icons.Filled.VerifiedUser,
                             contentDescription = null,
                             tint = EmeraldSafe,
                             modifier = Modifier.size(28.dp)

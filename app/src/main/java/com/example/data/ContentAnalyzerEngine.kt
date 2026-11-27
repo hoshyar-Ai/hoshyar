@@ -5,68 +5,102 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import com.example.BuildConfig
 import com.example.model.AnalysisResult
 import com.example.model.AnalysisSource
 import com.example.model.RiskStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 class ContentAnalyzerEngine(
     private val context: Context,
     private val networkMonitor: NetworkMonitor
 ) {
+    private val aiTimeoutMs = 3500L
+
     private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(3500, TimeUnit.MILLISECONDS)
+        .readTimeout(3500, TimeUnit.MILLISECONDS)
+        .writeTimeout(3500, TimeUnit.MILLISECONDS)
+        .callTimeout(3500, TimeUnit.MILLISECONDS)
         .build()
+
+    fun analyzeInstantLocal(
+        text: String,
+        url: String,
+        imageUri: Uri?
+    ): AnalysisResult = OfflineHeuristicAnalyzer.analyze(
+        text = text.trim(),
+        url = url.trim(),
+        hasImage = imageUri != null
+    )
+
+    suspend fun tryAiRefinement(
+        text: String,
+        url: String,
+        imageUri: Uri?,
+        localBaseline: AnalysisResult
+    ): AnalysisResult? = withContext(Dispatchers.IO) {
+        val internalKey = readBuildConfigString("INTERNAL_AI_API_KEY")
+        val internalEndpoint = readBuildConfigString("INTERNAL_AI_ENDPOINT")
+
+        if ((internalKey.isBlank() && internalEndpoint.isBlank()) || !networkMonitor.isCurrentlyOnline()) {
+            return@withContext null
+        }
+
+        val targetEndpoint = internalEndpoint.ifBlank { "https://api.openai.com/v1/chat/completions" }
+        val cleanText = text.trim()
+        val cleanUrl = url.trim()
+
+        // Strict 3.5-second abortable timeout (Android OkHttp equivalent of AbortController)
+        val aiResult = withTimeoutOrNull(aiTimeoutMs) {
+            runCatching {
+                callInternalAi(
+                    endpoint = targetEndpoint,
+                    apiKey = internalKey,
+                    text = cleanText,
+                    url = cleanUrl,
+                    imageUri = imageUri
+                )
+            }.getOrNull()
+        } ?: return@withContext null
+
+        OfflineHeuristicAnalyzer.applyStrictVerificationGuard(
+            aiResult = aiResult,
+            localBaseline = localBaseline
+        )
+    }
 
     suspend fun analyze(
         text: String,
         url: String,
-        imageUri: Uri?,
-        apiKey: String
-    ): AnalysisResult = withContext(Dispatchers.IO) {
-        val cleanText = text.trim()
-        val cleanUrl = url.trim()
-        val hasImage = imageUri != null
-
-        if (apiKey.isNotBlank() && networkMonitor.isCurrentlyOnline()) {
-            val onlineResult = runCatching {
-                callOpenAi(
-                    text = cleanText,
-                    url = cleanUrl,
-                    imageUri = imageUri,
-                    apiKey = apiKey
-                )
-            }.getOrNull()
-
-            if (onlineResult != null) {
-                return@withContext onlineResult
-            }
-        }
-
-        // Seamless offline heuristic fallback (never shows an error on API/network failure)
-        analyzeOfflineHeuristic(
-            text = cleanText,
-            url = cleanUrl,
-            hasImage = hasImage
-        )
+        imageUri: Uri?
+    ): AnalysisResult {
+        val localResult = analyzeInstantLocal(text, url, imageUri)
+        return tryAiRefinement(text, url, imageUri, localResult) ?: localResult
     }
 
-    private fun callOpenAi(
+    private suspend fun callInternalAi(
+        endpoint: String,
+        apiKey: String,
         text: String,
         url: String,
-        imageUri: Uri?,
-        apiKey: String
+        imageUri: Uri?
     ): AnalysisResult? {
         val systemPrompt = """
             تو دستیار سخت‌گیر و تخصصی سواد رسانه‌ای و راستی‌آزمایی در اپلیکیشن «سپر هوشیار» هستی.
@@ -74,13 +108,14 @@ class ContentAnalyzerEngine(
             ۱. هرگز یک ادعای فوری، نظامی، جنگی، امنیتی، سیاسی یا بحران اقتصادی (مانند «آمریکا امشب به ایران حمله می‌کند») را بدون وجود منبع معتبر و قابل راستی‌آزمایی در متن ورودی، «safe» یا درست اعلام نکن.
             ۲. یک ادعای ساده بدون مدرک و منبع هرگز حقیقت تاییدشده نیست. اگر متن یک ادعای بحرانی یا حمله بدون منبع است، riskScore را بالا (بین ۷۰ تا ۹۲) و status را "suspicious" یا "danger" قرار بده، در reasons دقیقاً توضیح بده که هیچ منبع یا سند معتبری در متن وجود ندارد و توصیه کن فقط از خبرگزاری‌های رسمی استعلام بگیرند و بازنشر نکنند.
             ۳. فقط زمانی status را "safe" قرار بده که محتوا دارای منبع معتبر مشخص، لینک رسمی (مانند .gov.ir یا خبرگزاری‌های شناخته‌شده) و فاقد ترفند فیشینگ یا هیجان‌سازی باشد.
-            ۴. فیشینگ، لینک‌های .xyz/.top/.tk/.cc/.pw/.click، کوتاه‌کننده‌های لینک و دستکاری احساسی/عملیات روانی را با دقت شناسایی کن.
+            ۴. فیشینگ، لینک‌های .xyz/.top/.tk/.cc/.pw/.click، کوتاه‌کننده‌های لینک و دستکاری احساسی/عملیات روانی و دوقطبی‌سازی را با دقت شناسایی کن.
 
             پاسخ را فقط به صورت یک JSON معتبر و به زبان فارسی روان برگردان:
             {
               "riskScore": number (0 تا 100),
               "status": "safe" | "suspicious" | "danger",
-              "verdictTitle": "عنوان کوتاه و دقیق وضعیت به فارسی (مثلاً تاییدنشده و فاقد منبع معتبر)",
+              "verdictLabel": "عنوان کوتاه وضعیت به فارسی (مثلاً تاییدنشده و فاقد منبع معتبر)",
+              "detectedTechniques": ["برچسب‌های تکنیک مثل عدم ذکر منبع معتبر، فوریت کاذب، دوقطبی‌سازی، تضعیف مرجعیت، احتمال فیشینگ"],
               "reasons": ["۳ تا ۵ دلیل شفاف به فارسی"],
               "recommendation": "توصیه عملی و دقیق برای اقدام بعدی کاربر"
             }
@@ -135,22 +170,48 @@ class ContentAnalyzerEngine(
             })
         }
 
-        val request = Request.Builder()
-            .url("https://api.openai.com/v1/chat/completions")
-            .addHeader("Authorization", "Bearer $apiKey")
+        val requestBuilder = Request.Builder()
+            .url(endpoint)
             .addHeader("Content-Type", "application/json")
             .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .build()
 
-        httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val bodyString = response.body?.string() ?: return null
+        if (apiKey.isNotBlank()) {
+            requestBuilder.addHeader("Authorization", "Bearer $apiKey")
+        }
+
+        val call = httpClient.newCall(requestBuilder.build())
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation {
+                call.cancel()
+            }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resume(null)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val parsed = response.use { res ->
+                        if (!res.isSuccessful) return@use null
+                        val bodyString = res.body?.string() ?: return@use null
+                        parseStructuredResponse(bodyString, imageUri != null)
+                    }
+                    if (continuation.isActive) continuation.resume(parsed)
+                }
+            })
+        }
+    }
+
+    private fun parseStructuredResponse(bodyString: String, hasImage: Boolean): AnalysisResult? {
+        return runCatching {
             val root = JSONObject(bodyString)
-            val content = root
-                .getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .getString("content")
+            val content = if (root.has("choices")) {
+                root.getJSONArray("choices")
+                    .getJSONObject(0)
+                    .getJSONObject("message")
+                    .getString("content")
+            } else {
+                bodyString
+            }
 
             val resultJson = JSONObject(content)
             val score = resultJson.optInt("riskScore", 65).coerceIn(0, 100)
@@ -161,15 +222,26 @@ class ContentAnalyzerEngine(
                 else -> RiskStatus.SUSPICIOUS
             }
 
-            val verdictTitle = resultJson.optString("verdictTitle")
+            val verdictLabel = resultJson.optString("verdictLabel")
+                .ifBlank { resultJson.optString("verdictTitle") }
                 .trim()
                 .ifEmpty {
                     when (status) {
-                        RiskStatus.SAFE -> "محتوای دارای منبع مشخص و کم‌ریسک"
-                        RiskStatus.SUSPICIOUS -> "فاقد منبع و نیازمند راستی‌آزمایی فوری"
-                        RiskStatus.DANGER -> "پرریسک / تاییدنشده و فاقد منبع معتبر"
+                        RiskStatus.SAFE -> "دارای شاخص‌های معتبر و قابل‌بررسی"
+                        RiskStatus.SUSPICIOUS -> "فاقد منبع و نیازمند راستی‌آزمایی"
+                        RiskStatus.DANGER -> "احتمال بالای شایعه یا عملیات روانی"
                     }
                 }
+
+            val techniquesJson = resultJson.optJSONArray("detectedTechniques")
+            val detectedTechniques = buildList {
+                if (techniquesJson != null) {
+                    for (i in 0 until techniquesJson.length()) {
+                        val tag = techniquesJson.optString(i).trim()
+                        if (tag.isNotEmpty()) add(tag)
+                    }
+                }
+            }.take(5)
 
             val reasonsJson = resultJson.optJSONArray("reasons")
             val reasons = buildList {
@@ -187,16 +259,17 @@ class ContentAnalyzerEngine(
                 .trim()
                 .ifEmpty { "پیش از اعتماد یا بازنشر محتوا، صحت آن را از خبرگزاری‌ها و مراجع رسمی بررسی کنید." }
 
-            return AnalysisResult(
+            AnalysisResult(
                 riskScore = score,
                 status = status,
-                verdictTitle = verdictTitle,
+                verdictLabel = verdictLabel,
+                detectedTechniques = detectedTechniques,
                 reasons = reasons.take(5),
                 recommendation = recommendation,
                 source = AnalysisSource.ONLINE_AI,
-                hasImageChecklist = imageUri != null
+                hasImageChecklist = hasImage
             )
-        }
+        }.getOrNull()
     }
 
     private fun encodeImageToBase64(uri: Uri): String? {
@@ -227,9 +300,9 @@ class ContentAnalyzerEngine(
         }.getOrNull()
     }
 
-    fun analyzeOfflineHeuristic(
-        text: String,
-        url: String,
-        hasImage: Boolean
-    ): AnalysisResult = OfflineHeuristicAnalyzer.analyze(text, url, hasImage)
+    private fun readBuildConfigString(fieldName: String): String {
+        return runCatching {
+            (BuildConfig::class.java.getField(fieldName).get(null) as? String)?.trim().orEmpty()
+        }.getOrDefault("")
+    }
 }
