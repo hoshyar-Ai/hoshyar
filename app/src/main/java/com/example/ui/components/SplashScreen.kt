@@ -13,12 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,13 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,7 +40,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -65,13 +53,11 @@ import com.example.ui.theme.DeepNavyDark
 import com.example.ui.theme.EmeraldSafe
 import com.example.ui.theme.SkyAccent
 import com.example.ui.theme.SlateBlue
-import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.TrustBlue
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SplashScreen(
     onTimeout: () -> Unit,
@@ -132,41 +118,15 @@ fun SplashScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-                .widthIn(max = 560.dp)
+                .padding(horizontal = 24.dp, vertical = 28.dp)
+                .widthIn(max = 520.dp)
                 .align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = TrustBlue.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.4f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Security,
-                        contentDescription = null,
-                        tint = SkyAccent,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "نسخه ویژه نوجوانان و خانواده‌های ایرانی",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SkyAccent
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             Box(
                 modifier = Modifier
-                    .size(180.dp)
+                    .size(164.dp)
                     .clip(CircleShape)
                     .border(
                         width = 2.dp,
@@ -184,58 +144,51 @@ fun SplashScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "سپر هوشیار",
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 28.sp,
-                    lineHeight = 36.sp
+                    fontSize = 30.sp,
+                    lineHeight = 38.sp
                 ),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = "سامانه هوشمند آموزش سواد رسانه‌ای و امنیت سایبری",
-                style = MaterialTheme.typography.titleMedium,
-                color = SkyAccent,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = TrustBlue.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, SkyAccent.copy(alpha = 0.35f))
             ) {
-                SplashFeaturePill(
-                    icon = Icons.Filled.Bolt,
-                    text = "تحلیل هوشمند (هوش مصنوعی + آفلاین)",
-                    accentColor = EmeraldSafe
-                )
-                SplashFeaturePill(
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                    text = "آموزش سواد رسانه‌ای",
-                    accentColor = SkyAccent
-                )
-                SplashFeaturePill(
-                    icon = Icons.Filled.EmojiEvents,
-                    text = "چالش‌های بدون تکرار",
-                    accentColor = EmeraldSafe
-                )
-                SplashFeaturePill(
-                    icon = Icons.Filled.FamilyRestroom,
-                    text = "راهنمای فوری خانواده",
-                    accentColor = SkyAccent
+                Text(
+                    text = "سپر امن نوجوانان و آرامش خیال خانوادهها",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 24.sp
+                    ),
+                    color = SkyAccent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Text(
+                text = "بررسی هوشمند پیامها و خبرها، آموزش سواد رسانهای، چالشهای بدون تکرار و راهنمای عملی برای والدین و نوجوانان",
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    lineHeight = 28.sp
+                ),
+                color = TextSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
 
             LinearProgressIndicator(
                 modifier = Modifier
@@ -244,37 +197,6 @@ fun SplashScreen(
                     .clip(RoundedCornerShape(999.dp)),
                 color = SkyAccent,
                 trackColor = SlateBlue
-            )
-        }
-    }
-}
-
-@Composable
-private fun SplashFeaturePill(
-    icon: ImageVector,
-    text: String,
-    accentColor: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = SlateBlue.copy(alpha = 0.85f),
-        border = BorderStroke(1.dp, SlateBorder)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextPrimary
             )
         }
     }
