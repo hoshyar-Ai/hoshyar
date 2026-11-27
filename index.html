@@ -1039,10 +1039,11 @@
       const URL_SHORTENERS = ['bit.ly', 'tinyurl.com', 'yun.ir', 'b2n.ir', 'cutt.ly', 't.co', 'goo.gl', 'is.gd', 'rb.gy'];
       const OFFICIAL_DOMAINS = ['adliran.ir', 'gov.ir', 'ac.ir', 'irna.ir', 'iribnews.ir', 'isna.ir', 'tasnimnews.com', 'mehrnews.com', 'farsnews.ir', 'ict.gov.ir', 'cbi.ir', 'bmi.ir', 'post.ir', 'shaparak.ir', 'medu.ir', 'irimo.ir'];
       const IMPERSONATED_BRANDS = ['adliran', 'sana', 'shaparak', 'eblagh', 'yarane', 'mellat', 'melli', 'saderat', 'irancell', 'mci', 'post'];
-      const SOURCE_MARKERS = ['خبرگزاری', 'سخنگو', 'بیانیه رسمی', 'اطلاعیه رسمی', 'روابط عمومی', 'ایرنا', 'ایسنا', 'فارس', 'تسنیم', 'صداوسیما', 'مهر', 'وزارت', 'بانک مرکزی', 'بر اساس گزارش', 'اعلام کرد'];
+      const SOURCE_MARKERS = ['خبرگزاری', 'سخنگو', 'بیانیه رسمی', 'اطلاعیه رسمی', 'روابط عمومی', 'ایرنا', 'ایسنا', 'فارس', 'تسنیم', 'صداوسیما', 'مهر', 'وزارت', 'بانک مرکزی', 'گزارش رسمی', 'بر اساس گزارش', 'اعلام کرد', 'طبق آمار رسمی'];
+      const DATE_CONTEXT_MARKERS = ['مورخ', 'تاریخ', 'شماره اطلاعیه', 'ساعت', 'امروز', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند', '۱۴۰۳', '۱۴۰۴', '۱۴۰۵', '1403', '1404', '1405'];
       const HEARSAY_MARKERS = ['می گویند', 'میگن', 'شنیده شده', 'یک منبع آگاه', 'به نقل از یک دوست', 'شایعه شده', 'تایید نشده'];
       const CRISIS_TERMS = ['حمله می کند', 'حمله میکنه', 'حمله میشه', 'حمله میشود', 'حمله نظامی', 'جنگ میشه', 'جنگ میشود', 'شروع جنگ', 'بمباران', 'موشک', 'شلیک', 'کودتا', 'قطع سراسری', 'قطعی سراسری', 'سقوط', 'انفجار', 'حالت فوق العاده', 'ورشکست', 'تعطیلی سراسری'];
-      const TIME_URGENCY = ['امشب', 'فردا', 'ساعات آینده', 'تا ساعاتی دیگر', 'همین امشب', 'تا آخر ماه', 'تا آخر هفته', 'به‌زودی'];
+      const TIME_URGENCY = ['امشب', 'فردا', 'ساعات آینده', 'تا ساعاتی دیگر', 'همین امشب', 'تا آخر ماه', 'تا آخر هفته', 'به زودی', 'به‌زودی'];
       const CRISIS_ENTITIES = ['آمریکا', 'امریکا', 'اسرائیل', 'اسراییل', 'ایران', 'تهران', 'بانک مرکزی', 'اینترنت کل کشور', 'پمپ بنزین'];
 
       let selectedImageDataUrl = null;
@@ -1130,8 +1131,8 @@
         const lures = [
           [['ثنا', 'ابلاغیه', 'قوه قضائیه'], 'طرح ادعای «ابلاغیه» یا «ثنا» در پیام غیررسمی یکی از متداول‌ترین ترفندهای مهندسی اجتماعی برای کلیک عجولانه است.'],
           [['یارانه', 'سبد کالا', 'سهام عدالت'], 'بهره‌گیری از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» برای هدایت کاربر به درگاه‌های سرقت اطلاعات بانکی رایج است.'],
-          [['مسدودی حساب', 'مسدود', 'قطع سیم'], 'تهدید فوری به «مسدودی حساب» یا قطع خدمات، برای ایجاد اضطراب و حذف مکث تحلیلی کاربر طراحی شده است.'],
-          [['رمز پویا', 'شماره کارت', 'کد تایید', 'احراز هویت', 'پرداخت کارمزد'], 'درخواست «احراز هویت»، اطلاعات بانکی یا کد تایید از طریق لینک ناشناس نشانه مستقیم سرقت حساب است.'],
+          [['مسدودی حساب', 'مسدود', 'قطع سیم', 'پرونده قضایی', 'احضاریه'], 'تهدید فوری به «مسدودی حساب» یا اقدام قضایی، برای ایجاد اضطراب و حذف مکث تحلیلی کاربر طراحی شده است.'],
+          [['رمز پویا', 'شماره کارت', 'cvv2', 'کد تایید', 'احراز هویت', 'پرداخت کارمزد'], 'درخواست «احراز هویت»، اطلاعات بانکی یا کد تایید از طریق لینک ناشناس نشانه مستقیم سرقت حساب است.'],
           [['بسته پستی', 'برنده', 'جایزه'], 'وعده «جایزه» یا پیامک «بسته پستی» بدون کد رهگیری رسمی معمولاً برای نصب بدافزار یا کلاهبرداری مالی استفاده می‌شود.']
         ];
         lures.forEach(([terms, msg]) => {
@@ -1141,14 +1142,15 @@
           }
         });
         if (phishingHits > 0) {
-          score += Math.min(phishingHits * 22, 56);
+          score += Math.min(phishingHits * 22, 58);
           addTag(TECH_PHISHING);
         }
 
         // 2. Source & Verifiability
         const matchedSources = SOURCE_MARKERS.filter((m) => matchesTerm(normAll, compactAll, m));
         const matchedHearsay = HEARSAY_MARKERS.filter((m) => matchesTerm(normAll, compactAll, m));
-        const hasSource = (hasVerifiedDomain || matchedSources.length > 0) && matchedHearsay.length === 0;
+        const hasDatedContext = DATE_CONTEXT_MARKERS.some((d) => matchesTerm(normAll, compactAll, d)) || hasVerifiedDomain;
+        const hasSource = (hasVerifiedDomain || matchedSources.length > 0) && matchedHearsay.length === 0 && phishingHits === 0 && !hasSuspiciousUrl;
 
         const matchedCrisis = CRISIS_TERMS.filter((t) => matchesTerm(normAll, compactAll, t));
         const matchedTime = TIME_URGENCY.filter((t) => matchesTerm(normAll, compactAll, t));
@@ -1172,7 +1174,7 @@
               addReason(`قید زمانی قطعی («${matchedTime[0]}») در کنار ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی و ایجاد التهاب است.`);
             }
           } else if (!hasVerifiedDomain) {
-            score += 28;
+            score += hasDatedContext ? 20 : 28;
             addTag(TECH_NO_SOURCE);
             addReason(`با وجود اشاره به «${matchedSources[0] || ''}» درباره موضوع حساس «${subjectSnippet}»، پیوند مستقیم رسمی برای راستی‌آزمایی در متن وجود ندارد.`);
           }
@@ -1193,46 +1195,46 @@
         let hasEconomicAnxiety = false;
         let cognitiveHits = 0;
 
-        const polTerms = ['ما در برابر آنها', 'دشمنان', 'خائن', 'مزدور', 'توطئه', 'خودفروخته', 'خودی و غیرخودی', 'فقط دو راه', 'هیچ راه دیگری', 'تنها راه'];
+        const polTerms = ['ما در برابر آنها', 'یا با ما یا علیه ما', 'هیچ حد وسطی وجود ندارد', 'حد وسطی وجود ندارد', 'راه سومی نیست', 'راه سومی وجود ندارد', 'فقط دو راه', 'هیچ راه دیگری', 'تنها راه', 'خودی و غیرخودی', 'دشمنان', 'خائن', 'مزدور', 'توطئه', 'خودفروخته', 'همه شان خائن', 'همه شون خائن'];
         const polMatch = polTerms.find((t) => matchesTerm(normAll, compactAll, t));
         const binaryMatch = normText.match(/(?:^|\s)یا\s+\S+(?:\s+\S+){0,15}\s+یا\s+\S+/);
         if (polMatch || binaryMatch) {
           hasPolarization = true;
-          score += 22; cognitiveHits++;
+          score += 24; cognitiveHits++;
           addTag(TECH_POLARIZATION);
           const cue = (polMatch || binaryMatch[0]).trim();
           addReason(`ساختار دوقطبی‌ساز و روایت سیاه‌وسفید («${cue}») مخاطب را میان دو جبهه مطلق قرار می‌دهد تا بررسی جزئیات و گزینه‌های میانی متوقف شود.`);
         }
 
-        const disTerms = ['همه دروغ می گویند', 'هیچ منبعی راست', 'رسانه ها پنهان می کنند', 'سانسور کامل', 'پشت پرده', 'همه فاسدند', 'به هیچکس اعتماد نکنید', 'فقط این کانال راست'];
+        const disTerms = ['همه دروغ می گویند', 'هیچ منبعی راست', 'هیچ مرجعی معتبر نیست', 'رسانه ها پنهان می کنند', 'همه رسانه ها دروغ', 'همه رسانه ها جعلی', 'کارشناسان همه', 'نهادها همه فاسد', 'سانسور کامل', 'پشت پرده', 'همه فاسدند', 'به هیچکس اعتماد نکنید', 'به هیچ مرجعی اعتماد نکنید', 'فقط این کانال راست'];
         const disMatch = disTerms.find((t) => matchesTerm(normAll, compactAll, t));
         if (disMatch) {
           hasDistrust = true;
-          score += 20; cognitiveHits++;
+          score += 24; cognitiveHits++;
           addTag(TECH_DISTRUST);
-          addReason(`عبارت «${disMatch}» بدون ارائه سند متقابل، همه منابع رسمی را بی‌اعتبار معرفی می‌کند تا مخاطب فقط به پیام غیررسمی تکیه کند.`);
+          addReason(`عبارت «${disMatch}» بدون ارائه سند متقابل، همه منابع، کارشناسان یا رسانه‌ها را یک‌جا بی‌اعتبار معرفی می‌کند تا مخاطب تنها به ادعای غیررسمی تکیه کند.`);
         }
 
-        const econEntities = ['دلار', 'طلا', 'سکه', 'بورس', 'بنزین', 'نان', 'یارانه', 'بانک', 'حساب', 'قیمت', 'تورم', 'گرانی', 'قحطی', 'جیره بندی', 'مسکن'];
-        const shockPredictors = ['سه برابر', 'دو برابر', 'چند برابر', 'سقوط', 'ورشکست', 'خالی کردن', 'قطع', 'کمبود', 'تعطیلی', 'انفجار قیمت', 'صف', 'قفل'];
+        const econEntities = ['دلار', 'ارز', 'طلا', 'سکه', 'بورس', 'بنزین', 'نان', 'یارانه', 'بانک', 'حساب', 'کارت', 'سرمایه', 'قیمت', 'تورم', 'گرانی', 'قحطی', 'جیره بندی', 'مسکن'];
+        const shockPredictors = ['سه برابر', 'دو برابر', 'چند برابر', 'جهش', 'سقوط', 'ورشکست', 'خالی کردن', 'قطع', 'کمبود', 'تعطیلی', 'انفجار قیمت', 'صف', 'قفل', 'از دست رفتن', 'ضرر سنگین', 'مسدود شدن', 'محدودیت بانکی'];
         const matchedEcon = econEntities.filter((t) => matchesTerm(normAll, compactAll, t));
         const matchedShock = shockPredictors.filter((t) => matchesTerm(normAll, compactAll, t));
 
-        if ((matchedEcon.length > 0 && matchedShock.length > 0) || matchesTerm(normAll, compactAll, 'قحطی') || matchesTerm(normAll, compactAll, 'جیره بندی') || matchesTerm(normAll, compactAll, 'خالی کردن حساب')) {
+        if ((matchedEcon.length > 0 && matchedShock.length > 0) || matchesTerm(normAll, compactAll, 'قحطی') || matchesTerm(normAll, compactAll, 'جیره بندی') || matchesTerm(normAll, compactAll, 'خالی کردن حساب') || matchesTerm(normAll, compactAll, 'سقوط بورس')) {
           hasEconomicAnxiety = true;
-          score += 24; cognitiveHits++;
+          score += 26; cognitiveHits++;
           addTag(TECH_ECONOMIC);
           const econCue = Array.from(new Set([...matchedEcon.slice(0, 1), ...matchedShock.slice(0, 1)])).join('» و «');
-          addReason(`پیش‌بینی یا ادعای التهاب‌آور درباره «${econCue}» بدون تکیه بر آمار یا بیانیه نهاد مسئول، نگرانی معیشتی را برای برانگیختن واکنش هیجانی هدف می‌گیرد.`);
+          addReason(`پیش‌بینی یا هشدار التهاب‌آور درباره «${econCue}» بدون تکیه بر آمار یا بیانیه نهاد مسئول، نگرانی معیشتی را برای برانگیختن واکنش مالی عجولانه هدف می‌گیرد.`);
         }
 
         // 4. Emotional Urgency
         let urgencyHits = 0;
-        const shareMatch = ['همین الان بفرستید', 'نشر دهید', 'تا حذف نشده', 'تا پاک نشده', 'پاک میشه', 'پاک میشود', 'به همه بفرستید', 'برای همه ارسال کنید'].find((t) => matchesTerm(normAll, compactAll, t));
+        const shareMatch = ['همین الان بفرستید', 'همین الان', 'تا دیر نشده', 'قبل از حذف شدن', 'نشر دهید', 'فورا نشر دهید', 'تا حذف نشده', 'تا پاک نشده', 'پاک میشه', 'پاک میشود', 'به همه بفرستید', 'برای همه ارسال کنید'].find((t) => matchesTerm(normAll, compactAll, t));
         if (shareMatch) {
           score += 24; urgencyHits++;
           addTag(TECH_URGENCY);
-          addReason(`فشار مستقیم برای بازنشر فوری («${shareMatch}») ترفند شناخته‌شده‌ای است تا کاربر پیش از مکث و راستی‌آزمایی پیام را پخش کند.`);
+          addReason(`فشار مستقیم و فوریت زمانی («${shareMatch}») ترفند شناخته‌شده‌ای است تا کاربر پیش از مکث و راستی‌آزمایی پیام را پخش یا اقدام کند.`);
         }
         const alarmMatches = ['فوری', 'هشدار جدی', 'هشدار فوری', 'فاش شد', 'محرمانه', '۱۰۰ درصد', 'قطعا', 'تضمینی'].filter((t) => matchesTerm(normAll, compactAll, t));
         if (alarmMatches.length > 0) {
@@ -1247,15 +1249,25 @@
           addReason('تکرار چندباره علامت تعجب یا سؤال در نگارش متن، نشانه لحن هیجانی و فاصله گرفتن از ساختار اطلاع‌رسانی حرفه‌ای است.');
         }
 
-        // 5. Credible Neutral Tone
+        if (hasEconomicAnxiety && urgencyHits > 0) {
+          score += 10;
+        }
+
+        // 5. Credibility & Attribution Dampener (conflict-resolved)
         const hasRisky = phishingHits > 0 || hasSuspiciousUrl || cognitiveHits > 0 || urgencyHits > 0;
-        if (hasSource && !isHighStakes && !hasRisky) {
-          score = hasVerifiedDomain ? 12 : 22;
-          addTag(TECH_CREDIBLE);
-          addReason('لحن متن آرام، توصیفی و عاری از کلیدواژه‌های ترس‌آفرین، دوقطبی‌ساز یا فشار برای بازنشر عجولانه است.');
+        if (hasSource && !hasRisky) {
           const srcLabel = matchedSources[0] || verifiedDomainHost;
-          if (srcLabel) {
-            addReason(`استناد مشخص به مرجع «${srcLabel}» و ساختار منظم جمله، امکان بررسی مستقیم اصالت خبر را فراهم می‌کند.`);
+          if (isHighStakes) {
+            score += (verifiedDomainHost ? -14 : -6);
+            addReason(`لحن متن آرام است و به «${srcLabel}» اشاره دارد، اما به دلیل حساسیت بالای موضوع همچنان تطبیق مستقل با مرجع اصلی توصیه می‌شود.`);
+          } else {
+            score = verifiedDomainHost ? 12 : (hasDatedContext ? 18 : 22);
+            addTag(TECH_CREDIBLE);
+            addReason('لحن متن آرام، توصیفی و عاری از کلیدواژه‌های ترس‌آفرین، دوقطبی‌ساز یا فشار برای بازنشر عجولانه است.');
+            if (srcLabel) {
+              const datedNote = hasDatedContext ? ' همراه با بستر زمانی/رسمی مشخص' : '';
+              addReason(`استناد شفاف به مرجع «${srcLabel}»${datedNote}، امکان راستی‌آزمایی مستقیم خبر را فراهم می‌کند.`);
+            }
           }
         }
 
@@ -1472,7 +1484,7 @@
             <div style="font-size:0.84rem; font-weight:800; color:var(--sky);">۱. جمع‌بندی وضعیت و سطح ریسک</div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="tech-tag" style="color:${colorVar}; border-color:${colorVar};">${result.statusLabel}</span>
-              <span class="tech-tag" style="color:var(--muted);">موتور تحلیل فوری سپر هوشیار</span>
+              <span class="tech-tag" style="color:var(--muted);">موتور تحلیل هوشمند سپر هوشیار</span>
             </div>
 
             <div class="gauge-box">

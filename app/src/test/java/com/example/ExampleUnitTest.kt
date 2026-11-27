@@ -160,13 +160,25 @@ class ExampleUnitTest {
     @Test
     fun `offline heuristic detects binary framing in black and white text`() {
         val result = OfflineHeuristicAnalyzer.analyze(
-            text = "یا باید همین الان کل پس‌انداز خود را تبدیل کنید یا تا هفته آینده ورشکست می‌شوید",
+            text = "یا با ما یا علیه ما هستید؛ هیچ حد وسطی وجود ندارد و راه سومی نیست!",
             url = "",
             hasImage = false
         )
         assertNotEquals(RiskStatus.SAFE, result.status)
         assertTrue(result.detectedTechniques.contains("دوقطبی‌سازی و روایت سیاه‌وسفید"))
         assertTrue(result.reasons.size in 3..4)
+    }
+
+    @Test
+    fun `credibility dampener reduces false positive on calm dated official economic report`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "گزارش رسمی بانک مرکزی مورخ ۱۵ آبان ۱۴۰۴ درباره ثبات شاخص‌های ارزی و عملکرد نظام بانکی منتشر شد.",
+            url = "https://cbi.ir/news/1404",
+            hasImage = false
+        )
+        assertEquals(RiskStatus.SAFE, result.status)
+        assertTrue(result.riskScore < 32)
+        assertTrue(result.detectedTechniques.contains("ارجاع شفاف و لحن متعادل"))
     }
 
     @Test

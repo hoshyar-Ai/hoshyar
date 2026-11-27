@@ -14,8 +14,8 @@ enum class RiskStatus(val label: String) {
 }
 
 enum class AnalysisSource(val label: String) {
-    ONLINE_AI("تحلیل هوشمند سپر هوشیار"),
-    OFFLINE_HEURISTIC("موتور تحلیل فوری سپر هوشیار")
+    ONLINE_AI("موتور تحلیل هوشمند سپر هوشیار"),
+    OFFLINE_HEURISTIC("موتور تحلیل هوشمند سپر هوشیار")
 }
 
 data class VisualChecklistItem(
