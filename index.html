@@ -1027,24 +1027,44 @@
         }
       ];
 
+      const TECH_POLARIZATION = 'دوقطبی‌سازی و روایت سیاه‌وسفید';
+      const TECH_ECONOMIC = 'موج‌سواری نگرانی اقتصادی/معیشتی';
+      const TECH_NO_SOURCE = 'عدم ذکر منبع قابل‌راستی‌آزمایی';
+      const TECH_URGENCY = 'فوریت کاذب و فشار برای بازنشر';
+      const TECH_DISTRUST = 'تضعیف مرجعیت و بی‌اعتمادسازی مطلق';
+      const TECH_PHISHING = 'مهندسی اجتماعی و فریب/فیشینگ';
+      const TECH_CREDIBLE = 'ارجاع شفاف و لحن متعادل';
+
       const SUSPICIOUS_TLDS = ['.xyz', '.top', '.tk', '.cc', '.pw', '.click', '.ml', '.ga', '.cf', '.vip', '.loan', '.work', '.club', '.icu', '.buzz'];
       const URL_SHORTENERS = ['bit.ly', 'tinyurl.com', 'yun.ir', 'b2n.ir', 'cutt.ly', 't.co', 'goo.gl', 'is.gd', 'rb.gy'];
       const OFFICIAL_DOMAINS = ['adliran.ir', 'gov.ir', 'ac.ir', 'irna.ir', 'iribnews.ir', 'isna.ir', 'tasnimnews.com', 'mehrnews.com', 'farsnews.ir', 'ict.gov.ir', 'cbi.ir', 'bmi.ir', 'post.ir', 'shaparak.ir', 'medu.ir', 'irimo.ir'];
       const IMPERSONATED_BRANDS = ['adliran', 'sana', 'shaparak', 'eblagh', 'yarane', 'mellat', 'melli', 'saderat', 'irancell', 'mci', 'post'];
-      const SOURCE_MARKERS = ['منبع', 'خبرگزاری', 'سخنگو', 'رسمی', 'بیانیه', 'اطلاعیه', 'ایرنا', 'ایسنا', 'فارس', 'تسنیم', 'صداوسیما', 'مهر', 'روابط عمومی', 'بر اساس گزارش', 'اعلام کرد'];
-      const CRISIS_TERMS = ['حمله می کند', 'حمله میکنه', 'حمله میشه', 'حمله میشود', 'حمله نظامی', 'جنگ میشه', 'جنگ میشود', 'شروع جنگ', 'بمباران', 'موشک', 'شلیک', 'کودتا', 'قطع سراسری', 'قطعی سراسری', 'سقوط', 'انفجار', 'حالت فوق العاده', 'محرمانه', 'لو رفت', 'فاش شد', 'ورشکست', 'تعطیلی سراسری'];
-      const TIME_URGENCY = ['امشب', 'فردا', 'ساعات آینده', 'تا ساعاتی دیگر', 'همین امشب'];
+      const SOURCE_MARKERS = ['خبرگزاری', 'سخنگو', 'بیانیه رسمی', 'اطلاعیه رسمی', 'روابط عمومی', 'ایرنا', 'ایسنا', 'فارس', 'تسنیم', 'صداوسیما', 'مهر', 'وزارت', 'بانک مرکزی', 'بر اساس گزارش', 'اعلام کرد'];
+      const HEARSAY_MARKERS = ['می گویند', 'میگن', 'شنیده شده', 'یک منبع آگاه', 'به نقل از یک دوست', 'شایعه شده', 'تایید نشده'];
+      const CRISIS_TERMS = ['حمله می کند', 'حمله میکنه', 'حمله میشه', 'حمله میشود', 'حمله نظامی', 'جنگ میشه', 'جنگ میشود', 'شروع جنگ', 'بمباران', 'موشک', 'شلیک', 'کودتا', 'قطع سراسری', 'قطعی سراسری', 'سقوط', 'انفجار', 'حالت فوق العاده', 'ورشکست', 'تعطیلی سراسری'];
+      const TIME_URGENCY = ['امشب', 'فردا', 'ساعات آینده', 'تا ساعاتی دیگر', 'همین امشب', 'تا آخر ماه', 'تا آخر هفته', 'به‌زودی'];
       const CRISIS_ENTITIES = ['آمریکا', 'امریکا', 'اسرائیل', 'اسراییل', 'ایران', 'تهران', 'بانک مرکزی', 'اینترنت کل کشور', 'پمپ بنزین'];
 
       let selectedImageDataUrl = null;
       let activeSampleId = null;
       let visualChecklistState = { lighting: false, details: false, ai_texture: false, context_source: false };
 
+      function extractSubjectSnippet(text) {
+        const cleaned = (text || '').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
+        if (!cleaned) return 'محتوای ارسالی';
+        if (cleaned.length <= 42) return cleaned;
+        const cut = cleaned.slice(0, 42);
+        const lastSpace = cut.lastIndexOf(' ');
+        return (lastSpace > 18 ? cut.slice(0, lastSpace) : cut) + '...';
+      }
+
       function runOfflineMultiFactorAnalysis(text, url, hasImage) {
-        const combined = (text + '\n' + url).trim();
+        const cleanText = (text || '').trim();
+        const combined = (cleanText + '\n' + (url || '').trim()).trim();
         const normAll = normalizePersian(combined);
         const compactAll = normAll.replace(/\s+/g, '');
-        const normText = normalizePersian(text);
+        const normText = normalizePersian(cleanText);
+        const subjectSnippet = extractSubjectSnippet(cleanText);
 
         const urlMatches = combined.match(/(?:https?:\/\/|www\.)[^\s<>]+|[a-z0-9.-]+\.(?:ir|com|org|net|xyz|top|tk|cc|pw|ml|ga|cf|vip|click|info|io)(?:\/[^\s<>]*)?/gi) || [];
         const allUrls = Array.from(new Set([...(url.trim() ? [url.trim()] : []), ...urlMatches.map((u) => u.replace(/[.,،)\]]+$/, ''))]));
@@ -1058,6 +1078,7 @@
         // 1. Phishing & URLs
         let hasSuspiciousUrl = false;
         let hasVerifiedDomain = false;
+        let verifiedDomainHost = '';
         let phishingHits = 0;
 
         allUrls.forEach((rawUrl) => {
@@ -1070,47 +1091,48 @@
           if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
             hasSuspiciousUrl = true;
             score += 40;
-            addTag('احتمال فیشینگ');
+            addTag(TECH_PHISHING);
             addTag('لینک مشکوک یا پنهان');
             addReason(`به‌جای دامنه معتبر از نشانی IP عددی (${host}) استفاده شده که نشانه رایج درگاه‌های جعلی است.`);
           }
           if (SUSPICIOUS_TLDS.some((tld) => host.endsWith(tld))) {
             hasSuspiciousUrl = true;
             score += 38;
-            addTag('احتمال فیشینگ');
+            addTag(TECH_PHISHING);
             addTag('لینک مشکوک یا پنهان');
-            addReason(`دامنه «${host}» دارای پسوند پرریسک و غیررسمی است و با نهادهای دولتی یا بانکی ایران هم‌خوانی ندارد.`);
+            addReason(`دامنه «${host}» دارای پسوند پرریسک و غیررسمی است و با سامانه‌های دولتی یا بانکی ایران هم‌خوانی ندارد.`);
           }
           if (URL_SHORTENERS.some((s) => host === s || host.endsWith('.' + s))) {
             hasSuspiciousUrl = true;
             score += 24;
             addTag('لینک مشکوک یا پنهان');
-            addReason(`از کوتاه‌کننده لینک (${host}) استفاده شده که آدرس واقعی مقصد را از کاربر پنهان می‌کند.`);
+            addReason(`استفاده از کوتاه‌کننده لینک (${host}) آدرس واقعی مقصد را پنهان می‌کند و مانع بررسی اعتبار مقصد پیش از کلیک می‌شود.`);
           }
           if (lower.startsWith('http://')) {
             hasSuspiciousUrl = true;
             score += 14;
-            addReason('پیوند موجود از پروتکل ناامن HTTP بدون رمزنگاری HTTPS استفاده می‌کند.');
+            addReason(`پیوند «${host}» از پروتکل ناامن HTTP بدون رمزنگاری HTTPS استفاده می‌کند.`);
           }
           const isOfficial = OFFICIAL_DOMAINS.some((o) => host === o || host.endsWith('.' + o));
           if (isOfficial && !hasSuspiciousUrl) {
             hasVerifiedDomain = true;
-            addReason(`دامنه پیوست‌شده (${host}) جزو دامنه‌های رسمی و شناخته‌شده نهادی یا رسانه‌ای است.`);
+            verifiedDomainHost = host;
+            addReason(`نشانی پیوست‌شده (${host}) متعلق به دامنه‌های رسمی و شناخته‌شده نهادی یا رسانه‌ای است.`);
           } else if (IMPERSONATED_BRANDS.some((b) => host.includes(b)) || host.includes('.ir.') || host.includes('.gov.')) {
             hasSuspiciousUrl = true;
             score += 36;
+            addTag(TECH_PHISHING);
             addTag('جعل هویت و نام دامنه');
-            addTag('احتمال فیشینگ');
-            addReason(`نام دامنه «${host}» با شبیه‌سازی نام سامانه‌های رسمی قصد فریب مخاطب را دارد.`);
+            addReason(`نام دامنه «${host}» با شبیه‌سازی نام سامانه‌های رسمی (مانند ثنا یا عدل‌ایران) برای فریب مخاطب طراحی شده است.`);
           }
         });
 
         const lures = [
-          [['ثنا', 'ابلاغیه', 'قوه قضائیه'], 'ادعای ارسال ابلاغیه یا پرونده «ثنا» در پیام غیررسمی یکی از متداول‌ترین سناریوهای فیشینگ قضایی است.'],
-          [['یارانه', 'سبد کالا', 'سهام عدالت'], 'استفاده از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» ترفند رایج برای هدایت به درگاه جعلی است.'],
-          [['مسدودی حساب', 'مسدود', 'قطع سیم'], 'تهدید به «مسدودی حساب» برای ایجاد اضطراب و وادار کردن کاربر به کلیک عجولانه طراحی شده است.'],
-          [['رمز پویا', 'شماره کارت', 'کد تایید', 'احراز هویت', 'پرداخت کارمزد'], 'درخواست اطلاعات بانکی، کد تایید پیامکی یا پرداخت کارمزد از طریق لینک ناشناس نشانه سرقت اطلاعات است.'],
-          [['بسته پستی', 'برنده', 'جایزه'], 'وعده «جایزه» یا پیامک «بسته پستی» در غیاب پیگیری رسمی معمولاً ترفند کلاهبرداری است.']
+          [['ثنا', 'ابلاغیه', 'قوه قضائیه'], 'طرح ادعای «ابلاغیه» یا «ثنا» در پیام غیررسمی یکی از متداول‌ترین ترفندهای مهندسی اجتماعی برای کلیک عجولانه است.'],
+          [['یارانه', 'سبد کالا', 'سهام عدالت'], 'بهره‌گیری از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» برای هدایت کاربر به درگاه‌های سرقت اطلاعات بانکی رایج است.'],
+          [['مسدودی حساب', 'مسدود', 'قطع سیم'], 'تهدید فوری به «مسدودی حساب» یا قطع خدمات، برای ایجاد اضطراب و حذف مکث تحلیلی کاربر طراحی شده است.'],
+          [['رمز پویا', 'شماره کارت', 'کد تایید', 'احراز هویت', 'پرداخت کارمزد'], 'درخواست «احراز هویت»، اطلاعات بانکی یا کد تایید از طریق لینک ناشناس نشانه مستقیم سرقت حساب است.'],
+          [['بسته پستی', 'برنده', 'جایزه'], 'وعده «جایزه» یا پیامک «بسته پستی» بدون کد رهگیری رسمی معمولاً برای نصب بدافزار یا کلاهبرداری مالی استفاده می‌شود.']
         ];
         lures.forEach(([terms, msg]) => {
           if (terms.some((t) => matchesTerm(normAll, compactAll, t))) {
@@ -1120,135 +1142,205 @@
         });
         if (phishingHits > 0) {
           score += Math.min(phishingHits * 22, 56);
-          addTag('احتمال فیشینگ');
-          addTag('مهندسی اجتماعی');
+          addTag(TECH_PHISHING);
         }
 
-        // 2. Source & High-Stakes Verification
-        const hasSource = hasVerifiedDomain || SOURCE_MARKERS.some((m) => matchesTerm(normAll, compactAll, m));
-        const crisisHits = CRISIS_TERMS.filter((t) => matchesTerm(normAll, compactAll, t)).length;
-        const timeHits = TIME_URGENCY.filter((t) => matchesTerm(normAll, compactAll, t)).length;
-        const entityHits = CRISIS_ENTITIES.filter((t) => matchesTerm(normAll, compactAll, t)).length;
-        const isHighStakes = crisisHits > 0 || (timeHits > 0 && entityHits > 0);
+        // 2. Source & Verifiability
+        const matchedSources = SOURCE_MARKERS.filter((m) => matchesTerm(normAll, compactAll, m));
+        const matchedHearsay = HEARSAY_MARKERS.filter((m) => matchesTerm(normAll, compactAll, m));
+        const hasSource = (hasVerifiedDomain || matchedSources.length > 0) && matchedHearsay.length === 0;
+
+        const matchedCrisis = CRISIS_TERMS.filter((t) => matchesTerm(normAll, compactAll, t));
+        const matchedTime = TIME_URGENCY.filter((t) => matchesTerm(normAll, compactAll, t));
+        const matchedEntities = CRISIS_ENTITIES.filter((t) => matchesTerm(normAll, compactAll, t));
+        const isHighStakes = matchedCrisis.length > 0 || (matchedTime.length > 0 && matchedEntities.length > 0);
+
+        if (matchedHearsay.length > 0) {
+          score += 32;
+          addTag(TECH_NO_SOURCE);
+          addReason(`استناد به عبارات مبهم و غیرقابل‌پیگیری («${matchedHearsay[0]}») جایگزین ذکر نام مرجع رسمی، تاریخ یا سند معتبر شده است.`);
+        }
 
         if (isHighStakes) {
           if (!hasSource) {
             score = Math.max(score + 58, 84);
-            addTag('عدم ذکر منبع معتبر');
+            addTag(TECH_NO_SOURCE);
             addTag('ادعای بحرانی بدون سند');
-            addReason('ادعای مهم و پربازتاب (نظامی، امنیتی یا بحران عمومی) بدون ارائه هیچ سند، لینک رسمی یا نقل‌قول از رسانه معتبر مطرح شده است.');
-            if (timeHits > 0) {
-              addReason('ترکیب قیدهای زمانی قطعی (مانند «امشب» یا «فردا») با ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی است.');
+            const cueDesc = Array.from(new Set([...matchedCrisis, ...matchedEntities])).slice(0, 2).join('» و «');
+            addReason(`ادعای پرمخاطره پیرامون «${cueDesc}» بدون ارائه هیچ سند رسمی، لینک تاییدشده یا نقل‌قول از رسانه معتبر مطرح شده است.`);
+            if (matchedTime.length > 0) {
+              addReason(`قید زمانی قطعی («${matchedTime[0]}») در کنار ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی و ایجاد التهاب است.`);
             }
           } else if (!hasVerifiedDomain) {
             score += 28;
-            addTag('نیازمند راستی‌آزمایی مرجع');
-            addReason('موضوع دارای حساسیت بالای خبری است و پیوند مستقیم رسمی برای تطبیق وجود ندارد.');
+            addTag(TECH_NO_SOURCE);
+            addReason(`با وجود اشاره به «${matchedSources[0] || ''}» درباره موضوع حساس «${subjectSnippet}»، پیوند مستقیم رسمی برای راستی‌آزمایی در متن وجود ندارد.`);
           }
         }
 
-        const isBareClaim = normText.length >= 12 && !hasSource && !hasVerifiedDomain && !hasSuspiciousUrl && phishingHits === 0 && !isHighStakes;
+        const isBareClaim = normText.length >= 12 && !hasSource && !hasVerifiedDomain && !hasSuspiciousUrl && phishingHits === 0 && !isHighStakes && matchedHearsay.length === 0;
         if (isBareClaim) {
           score = Math.max(score + 34, 48);
-          addTag('عدم ذکر منبع معتبر');
-          addReason('متن به‌صورت یک ادعای کلی و بدون ذکر نام رسانه، تاریخ یا مرجع قابل پیگیری بیان شده و به‌تنهایی قابل تأیید نیست.');
+          addTag(TECH_NO_SOURCE);
+          addReason(`در متن درباره «${subjectSnippet}» ادعای صریح مطرح شده، اما هیچ نام نهاد، شماره اطلاعیه، تاریخ یا لینک قابل‌استناد دیده نمی‌شود.`);
+        } else if (hasSource && verifiedDomainHost) {
+          addReason(`ارجاع به «${matchedSources[0] || verifiedDomainHost}» امکان تطبیق مستقیم محتوا با منبع رسمی را فراهم می‌کند.`);
         }
 
-        // 3. Cognitive Warfare (Polarization, Distrust, Economic/Social Anxiety)
+        // 3. Cognitive Warfare (Polarization, Distrust, Economic/Livelihood Anxiety)
+        let hasPolarization = false;
+        let hasDistrust = false;
+        let hasEconomicAnxiety = false;
         let cognitiveHits = 0;
-        const polMatch = ['ما در برابر آنها', 'دشمنان', 'خائن', 'مزدور', 'توطئه', 'خودفروخته'].find((t) => matchesTerm(normAll, compactAll, t));
-        if (polMatch) {
-          score += 20; cognitiveHits++;
-          addTag('دوقطبی‌سازی');
-          addReason(`استفاده از کلیدواژه‌های دوقطبی‌ساز («${polMatch}») مخاطب را به جای بررسی شواهد درگیر واکنش احساسی می‌کند.`);
-        }
-        const disMatch = ['همه دروغ می گویند', 'هیچ منبعی راست', 'رسانه ها پنهان می کنند', 'سانسور کامل', 'پشت پرده', 'همه فاسدند'].find((t) => matchesTerm(normAll, compactAll, t));
-        if (disMatch) {
-          score += 18; cognitiveHits++;
-          addTag('تضعیف مرجعیت');
-          addReason('الگوی بی‌اعتمادسازی کلی نسبت به همه منابع بدون ارائه سند متقابل، یکی از تکنیک‌های شناخته‌شده جنگ شناختی است.');
-        }
-        const anxMatch = ['قطع یارانه', 'خالی کردن حساب', 'قحطی', 'جیره بندی', 'کمبود بنزین', 'سقوط بورس', 'تعطیلی بانک'].find((t) => matchesTerm(normAll, compactAll, t));
-        if (anxMatch) {
+
+        const polTerms = ['ما در برابر آنها', 'دشمنان', 'خائن', 'مزدور', 'توطئه', 'خودفروخته', 'خودی و غیرخودی', 'فقط دو راه', 'هیچ راه دیگری', 'تنها راه'];
+        const polMatch = polTerms.find((t) => matchesTerm(normAll, compactAll, t));
+        const binaryMatch = normText.match(/(?:^|\s)یا\s+\S+(?:\s+\S+){0,15}\s+یا\s+\S+/);
+        if (polMatch || binaryMatch) {
+          hasPolarization = true;
           score += 22; cognitiveHits++;
-          addTag('موج‌سواری نگرانی اقتصادی/اجتماعی');
-          addReason(`طرح ادعای التهاب‌آور درباره «${anxMatch}» با هدف تحریک نگرانی معیشتی و ایجاد رفتار هیجانی انجام شده است.`);
+          addTag(TECH_POLARIZATION);
+          const cue = (polMatch || binaryMatch[0]).trim();
+          addReason(`ساختار دوقطبی‌ساز و روایت سیاه‌وسفید («${cue}») مخاطب را میان دو جبهه مطلق قرار می‌دهد تا بررسی جزئیات و گزینه‌های میانی متوقف شود.`);
+        }
+
+        const disTerms = ['همه دروغ می گویند', 'هیچ منبعی راست', 'رسانه ها پنهان می کنند', 'سانسور کامل', 'پشت پرده', 'همه فاسدند', 'به هیچکس اعتماد نکنید', 'فقط این کانال راست'];
+        const disMatch = disTerms.find((t) => matchesTerm(normAll, compactAll, t));
+        if (disMatch) {
+          hasDistrust = true;
+          score += 20; cognitiveHits++;
+          addTag(TECH_DISTRUST);
+          addReason(`عبارت «${disMatch}» بدون ارائه سند متقابل، همه منابع رسمی را بی‌اعتبار معرفی می‌کند تا مخاطب فقط به پیام غیررسمی تکیه کند.`);
+        }
+
+        const econEntities = ['دلار', 'طلا', 'سکه', 'بورس', 'بنزین', 'نان', 'یارانه', 'بانک', 'حساب', 'قیمت', 'تورم', 'گرانی', 'قحطی', 'جیره بندی', 'مسکن'];
+        const shockPredictors = ['سه برابر', 'دو برابر', 'چند برابر', 'سقوط', 'ورشکست', 'خالی کردن', 'قطع', 'کمبود', 'تعطیلی', 'انفجار قیمت', 'صف', 'قفل'];
+        const matchedEcon = econEntities.filter((t) => matchesTerm(normAll, compactAll, t));
+        const matchedShock = shockPredictors.filter((t) => matchesTerm(normAll, compactAll, t));
+
+        if ((matchedEcon.length > 0 && matchedShock.length > 0) || matchesTerm(normAll, compactAll, 'قحطی') || matchesTerm(normAll, compactAll, 'جیره بندی') || matchesTerm(normAll, compactAll, 'خالی کردن حساب')) {
+          hasEconomicAnxiety = true;
+          score += 24; cognitiveHits++;
+          addTag(TECH_ECONOMIC);
+          const econCue = Array.from(new Set([...matchedEcon.slice(0, 1), ...matchedShock.slice(0, 1)])).join('» و «');
+          addReason(`پیش‌بینی یا ادعای التهاب‌آور درباره «${econCue}» بدون تکیه بر آمار یا بیانیه نهاد مسئول، نگرانی معیشتی را برای برانگیختن واکنش هیجانی هدف می‌گیرد.`);
         }
 
         // 4. Emotional Urgency
         let urgencyHits = 0;
-        const shareMatch = ['همین الان بفرستید', 'نشر دهید', 'تا حذف نشده', 'تا پاک نشده', 'پاک میشه', 'به همه بفرستید'].find((t) => matchesTerm(normAll, compactAll, t));
+        const shareMatch = ['همین الان بفرستید', 'نشر دهید', 'تا حذف نشده', 'تا پاک نشده', 'پاک میشه', 'پاک میشود', 'به همه بفرستید', 'برای همه ارسال کنید'].find((t) => matchesTerm(normAll, compactAll, t));
         if (shareMatch) {
           score += 24; urgencyHits++;
-          addTag('فوریت کاذب و تحریک هیجانی');
-          addReason(`درخواست فشارآمیز برای ارسال سریع («${shareMatch}») ترفند روانی برای گرفتن فرصت تفکر و راستی‌آزمایی از مخاطب است.`);
+          addTag(TECH_URGENCY);
+          addReason(`فشار مستقیم برای بازنشر فوری («${shareMatch}») ترفند شناخته‌شده‌ای است تا کاربر پیش از مکث و راستی‌آزمایی پیام را پخش کند.`);
         }
         const alarmMatches = ['فوری', 'هشدار جدی', 'هشدار فوری', 'فاش شد', 'محرمانه', '۱۰۰ درصد', 'قطعا', 'تضمینی'].filter((t) => matchesTerm(normAll, compactAll, t));
         if (alarmMatches.length > 0) {
           score += Math.min(alarmMatches.length * 10, 24); urgencyHits++;
-          addTag('فوریت کاذب و تحریک هیجانی');
-          addReason(`واژگان هیجانی و قطعیت‌نما (مانند «${alarmMatches.slice(0, 2).join('» و «')}») برای برانگیختن ترس یا هیجان کاذب به کار رفته‌اند.`);
+          addTag(TECH_URGENCY);
+          addReason(`تکیه بر واژگان قطعیت‌نما و هیجانی («${alarmMatches.slice(0, 2).join('» و «')}») برای ایجاد اضطراب و جایگزینی احساس به جای بررسی شواهد به کار رفته است.`);
         }
         if ((combined.match(/[!！]/g) || []).length >= 3 || combined.includes('؟؟') || combined.includes('??')) {
           score += 14; urgencyHits++;
+          addTag(TECH_URGENCY);
           addTag('لحن هیجانی و غیرحرفه‌ای');
-          addReason('تکرار چندباره علامت تعجب یا سؤال نشانه نگارش هیجانی و فاصله گرفتن از اطلاع‌رسانی حرفه‌ای است.');
+          addReason('تکرار چندباره علامت تعجب یا سؤال در نگارش متن، نشانه لحن هیجانی و فاصله گرفتن از ساختار اطلاع‌رسانی حرفه‌ای است.');
         }
 
         // 5. Credible Neutral Tone
         const hasRisky = phishingHits > 0 || hasSuspiciousUrl || cognitiveHits > 0 || urgencyHits > 0;
         if (hasSource && !isHighStakes && !hasRisky) {
           score = hasVerifiedDomain ? 12 : 22;
-          addTag('استناد به منبع معتبر');
-          addTag('لحن متوازن و غیرهیجانی');
-          addReason('محتوا دارای لحن آرام، غیرهیجانی و اشاره به نهاد یا مرجع رسمی مشخص است.');
+          addTag(TECH_CREDIBLE);
+          addReason('لحن متن آرام، توصیفی و عاری از کلیدواژه‌های ترس‌آفرین، دوقطبی‌ساز یا فشار برای بازنشر عجولانه است.');
+          const srcLabel = matchedSources[0] || verifiedDomainHost;
+          if (srcLabel) {
+            addReason(`استناد مشخص به مرجع «${srcLabel}» و ساختار منظم جمله، امکان بررسی مستقیم اصالت خبر را فراهم می‌کند.`);
+          }
         }
 
         if (hasImage) {
           if (!combined) {
             score = Math.max(score, 46);
+            addTag(TECH_NO_SOURCE);
             addTag('نیازمند راستی‌آزمایی بصری');
-            addReason('تصویر پیوست‌شده بدون متن توضیحی یا ذکر منبع است و باید با چک‌لیست ۴ مرحله‌ای بررسی شود.');
+            addReason('تصویر پیوست‌شده بدون متن توضیحی یا ذکر منبع مشخص ارسال شده و می‌تواند قدیمی، تقطیع‌شده یا ساخت هوش مصنوعی باشد.');
           } else {
-            addReason('در کنار بررسی متنی، تصویر پیوست‌شده نیز باید با چک‌لیست ۴ مرحله‌ای زیر ارزیابی شود.');
+            addReason(`در کنار متن «${subjectSnippet}»، تصویر پیوست‌شده نیز باید از نظر نور، جزئیات ریز و هم‌خوانی زمانی و مکانی بررسی شود.`);
           }
         }
 
         const finalScore = Math.max(5, Math.min(96, score));
         const status = finalScore >= 65 ? 'danger' : (finalScore >= 32 ? 'suspicious' : 'safe');
 
-        while (reasons.length < 3) {
+        if (tags.length === 0) {
+          addTag(status === 'safe' ? TECH_CREDIBLE : TECH_NO_SOURCE);
+        }
+
+        if (reasons.length < 3) {
           if (status === 'safe') {
-            addReason('الگوی فیشینگ، درخواست کد تایید یا پیوند کوتاه‌شده پنهان در متن یافت نشد.');
-            addReason('همواره پیش از استناد در موضوعات حساس، تاریخ انتشار و عنوان کامل خبرگزاری را تطبیق دهید.');
+            addReason(allUrls.length === 0
+              ? 'اگرچه نشانه فیشینگ یا درخواست اطلاعات بانکی در متن دیده نشد، نبود لینک مستقیم ایجاب می‌کند تاریخ انتشار در سایت مرجع بررسی شود.'
+              : 'در لینک و متن بررسی‌شده، الگوی فریب فیشینگ، درخواست کد تایید یا آدرس کوتاه‌شده پنهان مشاهده نشد.');
+            if (reasons.length < 3) {
+              addReason(`محتوای «${subjectSnippet}» در چارچوب اطلاع‌رسانی متعارف تنظیم شده؛ همواره پیش از استناد در موضوعات حساس، زمان انتشار را تطبیق دهید.`);
+            }
           } else {
-            addReason('در این پیام هیچ منبع قابل استناد، نام خبرنگار یا سند رسمی برای راستی‌آزمایی ارائه نشده است.');
-            addReason('نبود شواهد معتبر ایجاب می‌کند پیش از باور یا ارسال در گروه‌های خانوادگی، موضوع را از دو رسانه رسمی استعلام بگیرید.');
+            if (!hasSource) {
+              addReason(`در بررسی «${subjectSnippet}» هیچ نام نهاد رسمی، خبرنگار یا لینک مستندی برای تأیید مستقل وجود ندارد.`);
+            }
+            if (reasons.length < 3) {
+              addReason('لحن پیام بدون ارائه آمار قابل‌پیگیری یا سند متنی، بر نتیجه‌گیری قطعی تکیه کرده که نیازمند تطبیق با دو مرجع رسمی است.');
+            }
+            if (reasons.length < 3) {
+              addReason('پیش از هر واکنش یا بازنشر در گروه‌های خانوادگی، باید زمان، مکان و متن کامل موضوع در منابع معتبر بررسی شود.');
+            }
           }
-          if (reasons.length >= 3) break;
         }
 
         const verdictLabel = (phishingHits > 0 || hasSuspiciousUrl)
-          ? 'الگوی پرریسک فیشینگ/فریب'
+          ? 'الگوی پرریسک مهندسی اجتماعی و فیشینگ'
           : (isHighStakes && !hasSource)
-            ? 'تاییدنشده و فاقد منبع معتبر'
+            ? 'ادعای بحرانی تاییدنشده و فاقد منبع'
             : status === 'danger'
-              ? 'احتمال بالای شایعه یا عملیات روانی'
+              ? 'پرریسک با نشانه‌های عملیات روانی یا شایعه'
               : status === 'suspicious'
-                ? 'فاقد منبع و نیازمند راستی‌آزمایی'
-                : 'دارای شاخص‌های معتبر و قابل‌بررسی';
+                ? 'فاقد سند کافی و نیازمند راستی‌آزمایی'
+                : 'ارجاع شفاف و هم‌خوان با لحن خبری معتبر';
+
+        let expertSummary = '';
+        if (phishingHits > 0 || hasSuspiciousUrl) {
+          expertSummary = `محتوای «${subjectSnippet}» با بهره‌گیری از ترفند مهندسی اجتماعی یا لینک مشکوک، ریسک بالای سرقت اطلاعات و فریب مالی دارد.`;
+        } else if (isHighStakes && !hasSource) {
+          expertSummary = `ادعای پربازتاب درباره «${subjectSnippet}» فاقد هرگونه سند یا ارجاع رسمی است و می‌تواند بخشی از موج شایعه‌سازی باشد.`;
+        } else if (hasEconomicAnxiety && (hasPolarization || hasDistrust || urgencyHits > 0)) {
+          expertSummary = 'این پیام ترکیبی از نگرانی معیشتی، لحن هیجانی و بی‌اعتمادسازی را بدون ارائه مدرک قابل‌راستی‌آزمایی در متن به کار می‌گیرد.';
+        } else if (hasEconomicAnxiety) {
+          expertSummary = `متن با پیش‌بینی قطعی و تاییدنشده اقتصادی پیرامون «${subjectSnippet}» تلاش دارد واکنش عجولانه و اضطراب مالی ایجاد کند.`;
+        } else if (hasPolarization || hasDistrust) {
+          expertSummary = 'ساختار پیام بر روایت دوقطبی و تضعیف مراجع رسمی استوار است تا مخاطب به‌جای راستی‌آزمایی، موضع‌گیری احساسی بگیرد.';
+        } else if (status === 'safe') {
+          expertSummary = `بررسی ساختار «${subjectSnippet}» نشان‌دهنده لحن متعادل و ارجاع شفاف به «${verifiedDomainHost || matchedSources[0] || 'مرجع رسمی'}» بدون نشانه فریب است.`;
+        } else {
+          expertSummary = `ادعای مطرح‌شده درباره «${subjectSnippet}» فاقد سند و مرجع قابل‌راستی‌آزمایی است و پیش از اعتماد یا بازنشر باید بررسی شود.`;
+        }
 
         let recommendation = '';
         if (phishingHits > 0 || hasSuspiciousUrl) {
-          recommendation = 'روی هیچ پیوندی در این پیام کلیک نکنید و رمز پویا، شماره کارت یا کد تایید را وارد نسازید. نشانی سامانه رسمی (مانند adliran.ir) را خودتان دستی تایپ کنید.';
+          recommendation = 'روی پیوند پیام کلیک نکنید و رمز پویا، شماره کارت یا کد تایید وارد نسازید. نشانی سامانه رسمی (مانند adliran.ir یا درگاه بانک) را خودتان دستی در مرورگر بنویسید.';
         } else if (isHighStakes && !hasSource) {
-          recommendation = 'این ادعا فاقد هرگونه منبع معتبر است. تا زمان تأیید خبر در خبرگزاری‌های رسمی (مانند ایرنا، ایسنا یا صداوسیما)، آن را باور نکنید و فوروارد نفرستید.';
-        } else if (cognitiveHits > 0 || status === 'danger') {
-          recommendation = 'نشانه عملیات روانی یا شایعه‌سازی در این محتوا دیده می‌شود. بدون تطبیق با دو مرجع رسمی آن را بازنشر ندهید.';
+          recommendation = 'پیش از بازنشر، عنوان اصلی ادعا را در دو خبرگزاری رسمی (مانند ایرنا، ایسنا یا صداوسیما) جستجو کنید و تا زمان تأیید رسمی، پیام را در گروه‌های خانوادگی نفرستید.';
+        } else if (hasEconomicAnxiety) {
+          recommendation = 'بر اساس پیش‌بینی‌های بدون منبع تصمیم مالی نگیرید؛ نرخ و وضعیت رسمی را مستقیماً از پایگاه بانک مرکزی (cbi.ir) یا اطلاعیه‌های وزارتخانه مربوط بررسی کنید.';
+        } else if (hasPolarization || hasDistrust) {
+          recommendation = 'از خود بپرسید «چه جزئیات و آمار مستندی در این روایت سیاه‌وسفید حذف شده است؟» و موضوع را در منابع مستقل و غیرهمسو نیز جستجو کنید.';
         } else if (status === 'suspicious') {
-          recommendation = 'پیش از اشتراک‌گذاری در جمع خانواده یا دوستان، موضوع را در وب‌سایت نهاد مسئول یا رسانه‌های رسمی بررسی کنید.';
+          recommendation = 'تیتر اصلی پیام را همراه با واژه «تکذیبیه» یا نام نهاد مرتبط جستجو کنید تا مطمئن شوید خبر قدیمی یا تقطیع‌شده نیست.';
         } else {
-          recommendation = 'این محتوا نشانه فریب یا خطر فوری ندارد و به مرجع مشخص استناد کرده است؛ با این حال همیشه تاریخ دقیق خبر را کنترل کنید.';
+          recommendation = `با وجود ارجاع شفاف به «${matchedSources[0] || 'مرجع رسمی'}» و لحن متوازن، پیش از بازنشر تاریخ انتشار و آدرس دقیق دامنه را در مرورگر بررسی کنید.`;
+        }
+        if (hasImage) {
+          recommendation += ' همچنین چک‌لیست ۴ مرحله‌ای راستی‌آزمایی تصویر زیر را تکمیل کنید.';
         }
 
         return {
@@ -1256,8 +1348,9 @@
           status,
           statusLabel: status === 'safe' ? 'معتبر و دارای منبع مشخص / کم‌ریسک' : status === 'suspicious' ? 'مشکوک و نیازمند راستی‌آزمایی' : 'پرریسک / جعلی یا شایعه احتمالی',
           verdictLabel,
+          expertSummary,
           detectedTechniques: tags.slice(0, 6),
-          reasons: reasons.slice(0, 5),
+          reasons: reasons.slice(0, 4),
           recommendation,
           hasImageChecklist: hasImage
         };
@@ -1285,13 +1378,21 @@
           if (localBaseline.status !== 'safe' && (data.status === 'safe' || data.riskScore < 35)) {
             return localBaseline;
           }
+          const mergedTags = Array.isArray(data.detectedTechniques) && data.detectedTechniques.length
+            ? Array.from(new Set([...data.detectedTechniques, ...localBaseline.detectedTechniques])).slice(0, 6)
+            : localBaseline.detectedTechniques;
+          const mergedReasons = Array.isArray(data.reasons) && data.reasons.length
+            ? Array.from(new Set([...data.reasons, ...localBaseline.reasons])).slice(0, 4)
+            : localBaseline.reasons;
           return {
             ...localBaseline,
             riskScore: Math.max(0, Math.min(100, Math.round(data.riskScore))),
             status: data.status,
+            statusLabel: data.status === 'safe' ? 'معتبر و دارای منبع مشخص / کم‌ریسک' : data.status === 'suspicious' ? 'مشکوک و نیازمند راستی‌آزمایی' : 'پرریسک / جعلی یا شایعه احتمالی',
             verdictLabel: data.verdictLabel || localBaseline.verdictLabel,
-            detectedTechniques: Array.isArray(data.detectedTechniques) && data.detectedTechniques.length ? data.detectedTechniques.slice(0, 6) : localBaseline.detectedTechniques,
-            reasons: Array.isArray(data.reasons) && data.reasons.length ? data.reasons.slice(0, 5) : localBaseline.reasons,
+            expertSummary: data.expertSummary || localBaseline.expertSummary,
+            detectedTechniques: mergedTags,
+            reasons: mergedReasons,
             recommendation: data.recommendation || localBaseline.recommendation
           };
         } catch (e) {
@@ -1368,6 +1469,7 @@
 
         resultContainer.innerHTML = `
           <div class="result-card ${result.status}">
+            <div style="font-size:0.84rem; font-weight:800; color:var(--sky);">۱. جمع‌بندی وضعیت و سطح ریسک</div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="tech-tag" style="color:${colorVar}; border-color:${colorVar};">${result.statusLabel}</span>
               <span class="tech-tag" style="color:var(--muted);">موتور تحلیل فوری سپر هوشیار</span>
@@ -1386,7 +1488,8 @@
                 </div>
               </div>
               <div style="flex:1; min-width:0;">
-                <div style="font-weight:800; font-size:0.98rem; margin-bottom:8px;">${result.verdictLabel}</div>
+                <div style="font-weight:800; font-size:0.98rem; margin-bottom:4px;">${result.verdictLabel}</div>
+                ${result.expertSummary ? `<div class="muted" style="margin-bottom:8px; font-size:0.81rem;">${result.expertSummary}</div>` : ''}
                 <div class="progress-track"><div class="progress-fill" style="width:${result.riskScore}%; background:${colorVar};"></div></div>
                 <div class="muted" style="margin-top:6px;">امتیاز ریسک: ${faNum(result.riskScore)} از ۱۰۰</div>
               </div>
@@ -1394,7 +1497,7 @@
 
             ${result.detectedTechniques.length ? `
               <div>
-                <div style="font-size:0.85rem; font-weight:700; margin-bottom:6px;">نشانه‌ها و تکنیک‌های شناسایی‌شده:</div>
+                <div style="font-size:0.85rem; font-weight:800; margin-bottom:6px;">۲. تکنیک‌های شناسایی‌شده</div>
                 <div class="tag-list">
                   ${result.detectedTechniques.map((t) => `<span class="tech-tag" style="border-color:${colorVar};">${t}</span>`).join('')}
                 </div>
@@ -1402,7 +1505,7 @@
             ` : ''}
 
             <div style="display:flex; flex-direction:column; gap:7px;">
-              <div style="font-size:0.86rem; font-weight:700;">چرا به این نتیجه رسیدیم؟</div>
+              <div style="font-size:0.86rem; font-weight:800;">۳. شواهد و دلایل تحلیلی مبتنی بر متن</div>
               ${result.reasons.map((r) => `
                 <div class="reason-item">
                   <span class="reason-dot" style="background:${colorVar};"></span>
@@ -1412,7 +1515,7 @@
             </div>
 
             <div class="rec-box" style="background:rgba(15,23,42,0.65); border:1px solid ${colorVar};">
-              <div style="font-weight:800; color:${colorVar}; margin-bottom:4px;">توصیه سپر هوشیار:</div>
+              <div style="font-weight:800; color:${colorVar}; margin-bottom:4px;">۴. راهکار راستی‌آزمایی و اقدام عملی</div>
               <div>${result.recommendation}</div>
             </div>
 

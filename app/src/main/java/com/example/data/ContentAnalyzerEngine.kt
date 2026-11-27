@@ -103,21 +103,22 @@ class ContentAnalyzerEngine(
         imageUri: Uri?
     ): AnalysisResult? {
         val systemPrompt = """
-            تو دستیار سخت‌گیر و تخصصی سواد رسانه‌ای و راستی‌آزمایی در اپلیکیشن «سپر هوشیار» هستی.
+            تو دستیار تخصصی سواد رسانه‌ای و راستی‌آزمایی در اپلیکیشن «سپر هوشیار» هستی و خروجی تو باید در سطح یک تحلیل‌گر حرفه‌ای رسانه باشد (هرگز پاسخ کلی یا تک‌برچسبی نده).
             قوانین حیاتی راستی‌آزمایی:
-            ۱. هرگز یک ادعای فوری، نظامی، جنگی، امنیتی، سیاسی یا بحران اقتصادی (مانند «آمریکا امشب به ایران حمله می‌کند») را بدون وجود منبع معتبر و قابل راستی‌آزمایی در متن ورودی، «safe» یا درست اعلام نکن.
-            ۲. یک ادعای ساده بدون مدرک و منبع هرگز حقیقت تاییدشده نیست. اگر متن یک ادعای بحرانی یا حمله بدون منبع است، riskScore را بالا (بین ۷۰ تا ۹۲) و status را "suspicious" یا "danger" قرار بده، در reasons دقیقاً توضیح بده که هیچ منبع یا سند معتبری در متن وجود ندارد و توصیه کن فقط از خبرگزاری‌های رسمی استعلام بگیرند و بازنشر نکنند.
-            ۳. فقط زمانی status را "safe" قرار بده که محتوا دارای منبع معتبر مشخص، لینک رسمی (مانند .gov.ir یا خبرگزاری‌های شناخته‌شده) و فاقد ترفند فیشینگ یا هیجان‌سازی باشد.
-            ۴. فیشینگ، لینک‌های .xyz/.top/.tk/.cc/.pw/.click، کوتاه‌کننده‌های لینک و دستکاری احساسی/عملیات روانی و دوقطبی‌سازی را با دقت شناسایی کن.
+            ۱. هرگز یک ادعای فوری، نظامی، جنگی، امنیتی، سیاسی یا بحران اقتصادی (مانند «آمریکا امشب به ایران حمله می‌کند») را بدون وجود منبع معتبر و قابل راستی‌آزمایی در متن ورودی، «safe» اعلام نکن.
+            ۲. برای هر ورودی، تکنیک‌های مشخص را بر اساس متن استخراج کن (از این برچسب‌های دقیق استفاده کن: «دوقطبی‌سازی و روایت سیاه‌وسفید»، «موج‌سواری نگرانی اقتصادی/معیشتی»، «عدم ذکر منبع قابل‌راستی‌آزمایی»، «فوریت کاذب و فشار برای بازنشر»، «تضعیف مرجعیت و بی‌اعتمادسازی مطلق»، «مهندسی اجتماعی و فریب/فیشینگ»، «ارجاع شفاف و لحن متعادل»).
+            ۳. در reasons دقیقاً ۳ تا ۴ نکته تحلیلی مبتنی بر شواهد خود متن (با اشاره به عبارات، ساختار دوقطبی یا پیش‌بینی قیمت، فشار زمانی، نبود یا وجود منبع مشخص در همان متن) بنویس و از کلی‌گویی پرهیز کن.
+            ۴. در recommendation راهکار دقیق و عملی راستی‌آزمایی متناسب با همان الگو ارائه بده.
 
             پاسخ را فقط به صورت یک JSON معتبر و به زبان فارسی روان برگردان:
             {
               "riskScore": number (0 تا 100),
               "status": "safe" | "suspicious" | "danger",
-              "verdictLabel": "عنوان کوتاه وضعیت به فارسی (مثلاً تاییدنشده و فاقد منبع معتبر)",
-              "detectedTechniques": ["برچسب‌های تکنیک مثل عدم ذکر منبع معتبر، فوریت کاذب، دوقطبی‌سازی، تضعیف مرجعیت، احتمال فیشینگ"],
-              "reasons": ["۳ تا ۵ دلیل شفاف به فارسی"],
-              "recommendation": "توصیه عملی و دقیق برای اقدام بعدی کاربر"
+              "verdictLabel": "عنوان کوتاه وضعیت به فارسی",
+              "expertSummary": "جمع‌بندی کارشناسی یک‌جمله‌ای و دقیق درباره همین محتوا",
+              "detectedTechniques": ["برچسب‌های تکنیک شناسایی‌شده"],
+              "reasons": ["۳ تا ۴ دلیل مستند با ارجاع به شواهد خود متن"],
+              "recommendation": "راهکار عملی و اختصاصی راستی‌آزمایی برای همین پیام"
             }
         """.trimIndent()
 
@@ -227,11 +228,15 @@ class ContentAnalyzerEngine(
                 .trim()
                 .ifEmpty {
                     when (status) {
-                        RiskStatus.SAFE -> "دارای شاخص‌های معتبر و قابل‌بررسی"
-                        RiskStatus.SUSPICIOUS -> "فاقد منبع و نیازمند راستی‌آزمایی"
-                        RiskStatus.DANGER -> "احتمال بالای شایعه یا عملیات روانی"
+                        RiskStatus.SAFE -> "ارجاع شفاف و هم‌خوان با لحن خبری معتبر"
+                        RiskStatus.SUSPICIOUS -> "فاقد سند کافی و نیازمند راستی‌آزمایی"
+                        RiskStatus.DANGER -> "پرریسک با نشانه‌های عملیات روانی یا شایعه"
                     }
                 }
+
+            val expertSummary = resultJson.optString("expertSummary")
+                .trim()
+                .ifEmpty { verdictLabel }
 
             val techniquesJson = resultJson.optJSONArray("detectedTechniques")
             val detectedTechniques = buildList {
@@ -241,7 +246,7 @@ class ContentAnalyzerEngine(
                         if (tag.isNotEmpty()) add(tag)
                     }
                 }
-            }.take(5)
+            }.take(6)
 
             val reasonsJson = resultJson.optJSONArray("reasons")
             val reasons = buildList {
@@ -252,7 +257,7 @@ class ContentAnalyzerEngine(
                     }
                 }
             }.ifEmpty {
-                listOf("تحلیل محتوا بر اساس معیارهای راستی‌آزمایی و امنیت سایبری انجام شد.")
+                listOf("تحلیل ساختار پیام بر اساس شاخص‌های منبع، لحن و مهندسی اجتماعی انجام شد.")
             }
 
             val recommendation = resultJson.optString("recommendation")
@@ -263,8 +268,9 @@ class ContentAnalyzerEngine(
                 riskScore = score,
                 status = status,
                 verdictLabel = verdictLabel,
+                expertSummary = expertSummary,
                 detectedTechniques = detectedTechniques,
-                reasons = reasons.take(5),
+                reasons = reasons.take(4),
                 recommendation = recommendation,
                 source = AnalysisSource.ONLINE_AI,
                 hasImageChecklist = hasImage

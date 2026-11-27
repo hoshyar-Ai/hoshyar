@@ -23,8 +23,10 @@ class ExampleUnitTest {
         assertEquals(RiskStatus.DANGER, result.status)
         assertTrue(result.riskScore >= 75)
         assertTrue(result.verdictLabel.contains("فاقد منبع"))
-        assertTrue(result.detectedTechniques.contains("عدم ذکر منبع معتبر"))
-        assertTrue(result.reasons.size in 3..5)
+        assertTrue(result.expertSummary.isNotBlank())
+        assertTrue(result.detectedTechniques.contains("عدم ذکر منبع قابل‌راستی‌آزمایی"))
+        assertTrue(result.reasons.size in 3..4)
+        assertTrue(result.reasons.any { it.contains("امشب") || it.contains("حمله") })
     }
 
     @Test
@@ -36,7 +38,11 @@ class ExampleUnitTest {
         )
         assertNotEquals(RiskStatus.SAFE, result.status)
         assertTrue(result.riskScore >= 40)
-        assertTrue(result.reasons.size in 3..5)
+        assertTrue(result.expertSummary.isNotBlank())
+        assertTrue(result.detectedTechniques.contains("موج‌سواری نگرانی اقتصادی/معیشتی"))
+        assertTrue(result.detectedTechniques.contains("عدم ذکر منبع قابل‌راستی‌آزمایی"))
+        assertTrue(result.reasons.size in 3..4)
+        assertTrue(result.reasons.any { it.contains("دلار") || it.contains("سه برابر") })
     }
 
     @Test
@@ -48,8 +54,9 @@ class ExampleUnitTest {
         )
         assertEquals(RiskStatus.DANGER, result.status)
         assertTrue(result.riskScore >= 65)
-        assertTrue(result.detectedTechniques.contains("احتمال فیشینگ"))
-        assertTrue(result.reasons.size in 3..5)
+        assertTrue(result.expertSummary.isNotBlank())
+        assertTrue(result.detectedTechniques.contains("مهندسی اجتماعی و فریب/فیشینگ"))
+        assertTrue(result.reasons.size in 3..4)
     }
 
     @Test
@@ -61,6 +68,8 @@ class ExampleUnitTest {
         )
         assertTrue(result.status == RiskStatus.SUSPICIOUS || result.status == RiskStatus.DANGER)
         assertTrue(result.riskScore >= 32)
+        assertTrue(result.detectedTechniques.contains("فوریت کاذب و فشار برای بازنشر"))
+        assertTrue(result.reasons.size in 3..4)
     }
 
     @Test
@@ -72,8 +81,9 @@ class ExampleUnitTest {
         )
         assertEquals(RiskStatus.SAFE, result.status)
         assertTrue(result.riskScore < 32)
-        assertTrue(result.detectedTechniques.contains("استناد به منبع معتبر"))
-        assertTrue(result.reasons.size in 3..5)
+        assertTrue(result.expertSummary.isNotBlank())
+        assertTrue(result.detectedTechniques.contains("ارجاع شفاف و لحن متعادل"))
+        assertTrue(result.reasons.size in 3..4)
     }
 
     @Test
@@ -84,6 +94,7 @@ class ExampleUnitTest {
             hasImage = true
         )
         assertTrue(result.hasImageChecklist)
+        assertTrue(result.reasons.size in 3..4)
     }
 
     @Test
@@ -139,10 +150,23 @@ class ExampleUnitTest {
         )
         assertEquals(RiskStatus.DANGER, result.status)
         assertTrue(result.riskScore >= 65)
-        assertTrue(result.detectedTechniques.contains("دوقطبی‌سازی"))
-        assertTrue(result.detectedTechniques.contains("تضعیف مرجعیت"))
-        assertTrue(result.detectedTechniques.contains("موج‌سواری نگرانی اقتصادی/اجتماعی"))
-        assertTrue(result.reasons.size in 3..5)
+        assertTrue(result.detectedTechniques.contains("دوقطبی‌سازی و روایت سیاه‌وسفید"))
+        assertTrue(result.detectedTechniques.contains("تضعیف مرجعیت و بی‌اعتمادسازی مطلق"))
+        assertTrue(result.detectedTechniques.contains("موج‌سواری نگرانی اقتصادی/معیشتی"))
+        assertTrue(result.detectedTechniques.contains("فوریت کاذب و فشار برای بازنشر"))
+        assertTrue(result.reasons.size in 3..4)
+    }
+
+    @Test
+    fun `offline heuristic detects binary framing in black and white text`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "یا باید همین الان کل پس‌انداز خود را تبدیل کنید یا تا هفته آینده ورشکست می‌شوید",
+            url = "",
+            hasImage = false
+        )
+        assertNotEquals(RiskStatus.SAFE, result.status)
+        assertTrue(result.detectedTechniques.contains("دوقطبی‌سازی و روایت سیاه‌وسفید"))
+        assertTrue(result.reasons.size in 3..4)
     }
 
     @Test
@@ -156,6 +180,7 @@ class ExampleUnitTest {
             riskScore = 10,
             status = RiskStatus.SAFE,
             verdictLabel = "تایید شده",
+            expertSummary = "مشکلی ندارد",
             reasons = listOf("به نظر مشکلی ندارد")
         )
         val guarded = OfflineHeuristicAnalyzer.applyStrictVerificationGuard(
@@ -165,5 +190,6 @@ class ExampleUnitTest {
         assertNotEquals(RiskStatus.SAFE, guarded.status)
         assertEquals(RiskStatus.DANGER, guarded.status)
         assertTrue(guarded.riskScore >= 75)
+        assertTrue(guarded.reasons.size in 3..4)
     }
 }

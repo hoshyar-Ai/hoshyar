@@ -13,6 +13,14 @@ private data class DimensionEvaluation(
 
 object OfflineHeuristicAnalyzer {
 
+    private const val TECH_POLARIZATION = "دوقطبی‌سازی و روایت سیاه‌وسفید"
+    private const val TECH_ECONOMIC = "موج‌سواری نگرانی اقتصادی/معیشتی"
+    private const val TECH_NO_SOURCE = "عدم ذکر منبع قابل‌راستی‌آزمایی"
+    private const val TECH_URGENCY = "فوریت کاذب و فشار برای بازنشر"
+    private const val TECH_DISTRUST = "تضعیف مرجعیت و بی‌اعتمادسازی مطلق"
+    private const val TECH_PHISHING = "مهندسی اجتماعی و فریب/فیشینگ"
+    private const val TECH_CREDIBLE = "ارجاع شفاف و لحن متعادل"
+
     private val suspiciousTlds = listOf(
         ".xyz", ".top", ".tk", ".cc", ".pw", ".click", ".ml", ".ga", ".cf",
         ".vip", ".loan", ".work", ".club", ".icu", ".buzz"
@@ -34,29 +42,41 @@ object OfflineHeuristicAnalyzer {
     )
 
     private val sourceMarkers = listOf(
-        "منبع", "خبرگزاری", "سخنگو", "رسمی", "بیانیه", "اطلاعیه",
+        "خبرگزاری", "سخنگو", "بیانیه رسمی", "اطلاعیه رسمی", "روابط عمومی",
         "ایرنا", "ایسنا", "فارس", "تسنیم", "صداوسیما", "مهر",
-        "روابط عمومی", "بر اساس گزارش", "اعلام کرد"
+        "وزارت", "بانک مرکزی", "بر اساس گزارش", "اعلام کرد"
+    )
+
+    private val hearsayMarkers = listOf(
+        "می گویند", "میگن", "شنیده شده", "یک منبع آگاه", "به نقل از یک دوست",
+        "شایعه شده", "می‌گویند", "تایید نشده"
     )
 
     private val highStakesCrisisKeywords = listOf(
         "حمله میکند", "حمله می کند", "حمله میکنه", "حمله میشه", "حمله میشود", "حمله نظامی",
         "جنگ میشه", "جنگ میشود", "شروع جنگ", "بمباران", "موشک", "شلیک",
-        "کودتا", "قطع سراسری", "سقوط", "انفجار", "حالت فوق العاده",
-        "محرمانه", "لو رفت", "فاش شد", "ورشکست", "تعطیلی سراسری"
+        "کودتا", "قطع سراسری", "قطعی سراسری", "سقوط", "انفجار", "حالت فوق العاده",
+        "ورشکست", "تعطیلی سراسری"
     )
 
-    private val timeUrgencyMarkers = listOf("امشب", "فردا", "ساعات آینده", "تا ساعاتی دیگر", "همین امشب")
-    private val crisisEntityMarkers = listOf("آمریکا", "امریکا", "اسرائیل", "اسراییل", "ایران", "تهران", "بانک مرکزی", "اینترنت کل کشور", "پمپ بنزین")
+    private val timeUrgencyMarkers = listOf(
+        "امشب", "فردا", "ساعات آینده", "تا ساعاتی دیگر", "همین امشب", "تا آخر ماه", "تا آخر هفته", "به‌زودی"
+    )
+    private val crisisEntityMarkers = listOf(
+        "آمریکا", "امریکا", "اسرائیل", "اسراییل", "ایران", "تهران", "بانک مرکزی", "اینترنت کل کشور", "پمپ بنزین"
+    )
 
     fun analyze(
         text: String,
         url: String,
         hasImage: Boolean
     ): AnalysisResult {
-        val combinedText = "$text\n$url".trim()
+        val cleanText = text.trim()
+        val combinedText = "$cleanText\n${url.trim()}".trim()
         val normalizedAll = normalizePersian(combinedText)
-        val normalizedTextOnly = normalizePersian(text)
+        val compactAll = normalizedAll.replace(" ", "")
+        val normalizedTextOnly = normalizePersian(cleanText)
+        val subjectSnippet = extractSubjectSnippet(cleanText)
 
         val extractedUrls = extractUrls(combinedText)
         val allUrls = buildSet {
@@ -65,28 +85,30 @@ object OfflineHeuristicAnalyzer {
         }
 
         // Dimension 1: URL & Phishing / Social Engineering
-        val phishingEval = evaluatePhishingAndUrls(normalizedAll, allUrls)
+        val phishingEval = evaluatePhishingAndUrls(normalizedAll, compactAll, allUrls)
 
-        // Dimension 2: Source & Verifiability (including high-stakes crisis check)
+        // Dimension 2: Source & Verifiability (including high-stakes crisis & hearsay check)
         val sourceEval = evaluateSourceAndVerifiability(
             normalizedAll = normalizedAll,
+            compactAll = compactAll,
             normalizedTextOnly = normalizedTextOnly,
+            subjectSnippet = subjectSnippet,
             hasVerifiedDomain = phishingEval.hasVerifiedOfficialDomain,
+            verifiedDomainHost = phishingEval.verifiedDomainHost,
             hasSuspiciousUrl = phishingEval.hasSuspiciousUrl,
             hasPhishingHits = phishingEval.phishingHitCount > 0
         )
 
-        // Dimension 3: Emotional Manipulation & False Urgency
-        val urgencyEval = evaluateEmotionalUrgency(normalizedAll, combinedText)
+        // Dimension 3: Cognitive Warfare (Polarization/Black-White, Distrust, Economic/Livelihood Anxiety)
+        val cognitiveEval = evaluateCognitiveWarfare(normalizedAll, compactAll, cleanText)
 
-        // Dimension 4: Cognitive Warfare, Polarization, Distrust & Economic/Social Anxiety
-        val cognitiveEval = evaluateCognitiveWarfare(normalizedAll)
+        // Dimension 4: Emotional Manipulation & False Urgency / Share Pressure
+        val urgencyEval = evaluateEmotionalUrgency(normalizedAll, compactAll, combinedText)
 
         // Dimension 5: Credible / Neutral Tone Check
         val credibilityEval = evaluateCredibleNeutralTone(
-            normalizedAll = normalizedAll,
-            hasSourceAttribution = sourceEval.hasSourceAttribution,
-            hasVerifiedDomain = phishingEval.hasVerifiedOfficialDomain,
+            matchedSources = sourceEval.matchedSources,
+            verifiedDomainHost = phishingEval.verifiedDomainHost,
             isHighStakesClaim = sourceEval.isHighStakesClaim,
             hasRiskySignals = phishingEval.phishingHitCount > 0 ||
                 phishingEval.hasSuspiciousUrl ||
@@ -94,7 +116,6 @@ object OfflineHeuristicAnalyzer {
                 cognitiveEval.scoreDelta > 0
         )
 
-        // Combine multi-factor scores
         var totalScore = 14 +
             phishingEval.evaluation.scoreDelta +
             sourceEval.evaluation.scoreDelta +
@@ -119,18 +140,19 @@ object OfflineHeuristicAnalyzer {
         val combinedReasons = linkedSetOf<String>().apply {
             addAll(phishingEval.evaluation.reasons)
             addAll(sourceEval.evaluation.reasons)
-            addAll(urgencyEval.reasons)
             addAll(cognitiveEval.reasons)
+            addAll(urgencyEval.reasons)
             addAll(credibilityEval.reasons)
         }
 
         if (hasImage) {
             if (combinedText.isBlank()) {
                 totalScore = maxOf(totalScore, 46)
+                combinedTags.add(TECH_NO_SOURCE)
                 combinedTags.add("نیازمند راستی‌آزمایی بصری")
-                combinedReasons.add("تصویر پیوست‌شده بدون متن توضیحی یا ذکر منبع است؛ باید با چک‌لیست ۴ مرحله‌ای بررسی شود تا عکس قدیمی یا دستکاری‌شده با هوش مصنوعی نباشد.")
+                combinedReasons.add("تصویر پیوست‌شده بدون متن توضیحی یا ذکر منبع مشخص ارسال شده و می‌تواند قدیمی، تقطیع‌شده یا ساخت هوش مصنوعی باشد.")
             } else {
-                combinedReasons.add("در کنار بررسی متنی، تصویر پیوست‌شده نیز باید از نظر نور، جزئیات ریز، بافت مصنوعی و منبع اصلی ارزیابی شود.")
+                combinedReasons.add("در کنار متن «$subjectSnippet»، تصویر پیوست‌شده نیز باید از نظر نور، جزئیات ریز و هم‌خوانی زمانی و مکانی بررسی شود.")
             }
         }
 
@@ -141,34 +163,59 @@ object OfflineHeuristicAnalyzer {
             else -> RiskStatus.SAFE
         }
 
-        // Ensure 3 to 5 analytical reasons
-        val finalReasons = ensureAnalyticalReasons(combinedReasons, status, sourceEval.hasSourceAttribution)
+        if (combinedTags.isEmpty()) {
+            combinedTags.add(if (status == RiskStatus.SAFE) TECH_CREDIBLE else TECH_NO_SOURCE)
+        }
+
+        val finalReasons = ensureAnalyticalReasons(
+            reasons = combinedReasons,
+            status = status,
+            subjectSnippet = subjectSnippet,
+            hasSourceAttribution = sourceEval.hasSourceAttribution,
+            allUrls = allUrls
+        )
 
         val verdictLabel = when {
             phishingEval.phishingHitCount > 0 || phishingEval.hasSuspiciousUrl ->
-                "الگوی پرریسک فیشینگ/فریب"
+                "الگوی پرریسک مهندسی اجتماعی و فیشینگ"
             sourceEval.isHighStakesClaim && !sourceEval.hasSourceAttribution ->
-                "تاییدنشده و فاقد منبع معتبر"
+                "ادعای بحرانی تاییدنشده و فاقد منبع"
             status == RiskStatus.DANGER ->
-                "احتمال بالای شایعه یا عملیات روانی"
+                "پرریسک با نشانه‌های عملیات روانی یا شایعه"
             status == RiskStatus.SUSPICIOUS ->
-                "فاقد منبع و نیازمند راستی‌آزمایی"
+                "فاقد سند کافی و نیازمند راستی‌آزمایی"
             else ->
-                "دارای شاخص‌های معتبر و قابل‌بررسی"
+                "ارجاع شفاف و هم‌خوان با لحن خبری معتبر"
         }
+
+        val expertSummary = buildExpertSummary(
+            status = status,
+            subjectSnippet = subjectSnippet,
+            isPhishing = phishingEval.phishingHitCount > 0 || phishingEval.hasSuspiciousUrl,
+            isHighStakesUnverified = sourceEval.isHighStakesClaim && !sourceEval.hasSourceAttribution,
+            hasPolarization = cognitiveEval.hasPolarization,
+            hasDistrust = cognitiveEval.hasDistrust,
+            hasEconomicAnxiety = cognitiveEval.hasEconomicAnxiety,
+            hasUrgency = urgencyEval.scoreDelta > 0,
+            matchedSources = sourceEval.matchedSources,
+            verifiedDomainHost = phishingEval.verifiedDomainHost
+        )
 
         val recommendation = buildTailoredRecommendation(
             status = status,
             isPhishing = phishingEval.phishingHitCount > 0 || phishingEval.hasSuspiciousUrl,
             isHighStakesUnverified = sourceEval.isHighStakesClaim && !sourceEval.hasSourceAttribution,
-            hasCognitiveOps = cognitiveEval.scoreDelta > 0,
-            hasImage = hasImage
+            hasEconomicAnxiety = cognitiveEval.hasEconomicAnxiety,
+            hasPolarizationOrDistrust = cognitiveEval.hasPolarization || cognitiveEval.hasDistrust,
+            hasImage = hasImage,
+            matchedSources = sourceEval.matchedSources
         )
 
         return AnalysisResult(
             riskScore = finalScore,
             status = status,
             verdictLabel = verdictLabel,
+            expertSummary = expertSummary,
             detectedTechniques = combinedTags.take(6),
             reasons = finalReasons,
             recommendation = recommendation,
@@ -181,30 +228,37 @@ object OfflineHeuristicAnalyzer {
         aiResult: AnalysisResult,
         localBaseline: AnalysisResult
     ): AnalysisResult {
+        val mergedTags = (aiResult.detectedTechniques + localBaseline.detectedTechniques).distinct().take(6)
+        val mergedReasons = (aiResult.reasons + localBaseline.reasons).distinct().take(4)
+        val resolvedSummary = aiResult.expertSummary.ifBlank { localBaseline.expertSummary }
+
         if (localBaseline.status == RiskStatus.SAFE) {
             return aiResult.copy(
-                detectedTechniques = (aiResult.detectedTechniques + localBaseline.detectedTechniques).distinct().take(5)
+                expertSummary = resolvedSummary,
+                detectedTechniques = mergedTags,
+                reasons = mergedReasons
             )
         }
 
         val safeWasMistakenlyReturned = aiResult.status == RiskStatus.SAFE || aiResult.riskScore < 35
         if (!safeWasMistakenlyReturned) {
             return aiResult.copy(
-                detectedTechniques = (aiResult.detectedTechniques + localBaseline.detectedTechniques).distinct().take(5)
+                expertSummary = resolvedSummary,
+                detectedTechniques = mergedTags,
+                reasons = mergedReasons
             )
         }
 
         val guardedScore = maxOf(aiResult.riskScore, localBaseline.riskScore)
         val guardedStatus = if (guardedScore >= 65) RiskStatus.DANGER else RiskStatus.SUSPICIOUS
-        val mergedReasons = (localBaseline.reasons + aiResult.reasons).distinct().take(5)
-        val mergedTags = (localBaseline.detectedTechniques + aiResult.detectedTechniques).distinct().take(5)
 
         return aiResult.copy(
             riskScore = guardedScore,
             status = guardedStatus,
             verdictLabel = localBaseline.verdictLabel,
-            detectedTechniques = mergedTags,
-            reasons = mergedReasons,
+            expertSummary = localBaseline.expertSummary,
+            detectedTechniques = (localBaseline.detectedTechniques + aiResult.detectedTechniques).distinct().take(6),
+            reasons = (localBaseline.reasons + aiResult.reasons).distinct().take(4),
             recommendation = localBaseline.recommendation
         )
     }
@@ -213,11 +267,13 @@ object OfflineHeuristicAnalyzer {
         val evaluation: DimensionEvaluation,
         val phishingHitCount: Int,
         val hasSuspiciousUrl: Boolean,
-        val hasVerifiedOfficialDomain: Boolean
+        val hasVerifiedOfficialDomain: Boolean,
+        val verifiedDomainHost: String?
     )
 
     private fun evaluatePhishingAndUrls(
         normalizedAll: String,
+        compactAll: String,
         allUrls: Set<String>
     ): PhishingScanResult {
         var delta = 0
@@ -225,6 +281,7 @@ object OfflineHeuristicAnalyzer {
         val reasons = mutableListOf<String>()
         var hasSuspiciousUrl = false
         var hasVerifiedOfficialDomain = false
+        var verifiedDomainHost: String? = null
 
         for (rawUrl in allUrls) {
             val lowerUrl = rawUrl.lowercase()
@@ -241,7 +298,7 @@ object OfflineHeuristicAnalyzer {
                 if (Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(host)) {
                     hasSuspiciousUrl = true
                     delta += 40
-                    tags.add("احتمال فیشینگ")
+                    tags.add(TECH_PHISHING)
                     tags.add("لینک مشکوک یا پنهان")
                     reasons.add("به‌جای دامنه معتبر از نشانی IP عددی ($host) استفاده شده که نشانه رایج درگاه‌های جعلی و بدافزار است.")
                 }
@@ -249,22 +306,22 @@ object OfflineHeuristicAnalyzer {
                 if (suspiciousTlds.any { host.endsWith(it) }) {
                     hasSuspiciousUrl = true
                     delta += 38
-                    tags.add("احتمال فیشینگ")
+                    tags.add(TECH_PHISHING)
                     tags.add("لینک مشکوک یا پنهان")
-                    reasons.add("دامنه «$host» دارای پسوند پرریسک و غیررسمی است و با نهادهای دولتی یا بانکی ایران هم‌خوانی ندارد.")
+                    reasons.add("دامنه «$host» دارای پسوند پرریسک و غیررسمی است و با سامانه‌های دولتی یا بانکی ایران هم‌خوانی ندارد.")
                 }
 
                 if (urlShorteners.any { host == it || host.endsWith(".$it") }) {
                     hasSuspiciousUrl = true
                     delta += 24
                     tags.add("لینک مشکوک یا پنهان")
-                    reasons.add("از کوتاه‌کننده لینک ($host) استفاده شده که آدرس واقعی مقصد را پنهان می‌کند و مانع تشخیص اولیه کاربر می‌شود.")
+                    reasons.add("استفاده از کوتاه‌کننده لینک ($host) آدرس واقعی مقصد را پنهان می‌کند و مانع بررسی اعتبار مقصد پیش از کلیک می‌شود.")
                 }
 
                 if (lowerUrl.startsWith("http://")) {
                     hasSuspiciousUrl = true
                     delta += 14
-                    reasons.add("پیوند موجود از پروتکل ناامن HTTP بدون رمزنگاری HTTPS استفاده می‌کند.")
+                    reasons.add("پیوند «$host» از پروتکل ناامن HTTP بدون رمزنگاری HTTPS استفاده می‌کند.")
                 }
 
                 val isStrictlyOfficial = officialIranDomains.any { official ->
@@ -273,89 +330,102 @@ object OfflineHeuristicAnalyzer {
 
                 if (isStrictlyOfficial && !hasSuspiciousUrl) {
                     hasVerifiedOfficialDomain = true
-                    reasons.add("دامنه پیوست‌شده ($host) جزو دامنه‌های رسمی و شناخته‌شده نهادی یا رسانه‌ای است.")
+                    verifiedDomainHost = host
+                    reasons.add("نشانی پیوست‌شده ($host) متعلق به دامنه‌های رسمی و شناخته‌شده نهادی یا رسانه‌ای است.")
                 } else {
                     val impersonatesBrand = impersonatedBrands.any { brand -> host.contains(brand) }
                     val fakeSubdomain = host.contains(".ir.") || host.contains(".gov.")
                     if (impersonatesBrand || fakeSubdomain) {
                         hasSuspiciousUrl = true
                         delta += 36
+                        tags.add(TECH_PHISHING)
                         tags.add("جعل هویت و نام دامنه")
-                        tags.add("احتمال فیشینگ")
-                        reasons.add("نام دامنه «$host» با شبیه‌سازی نام سامانه‌های رسمی (مانند ثنا یا عدل‌ایران) قصد فریب مخاطب را دارد.")
+                        reasons.add("نام دامنه «$host» با شبیه‌سازی نام سامانه‌های رسمی (مانند ثنا یا عدل‌ایران) برای فریب مخاطب طراحی شده است.")
                     }
                 }
             }
         }
 
         val lureChecks = listOf(
-            listOf("ثنا", "ابلاغیه", "قوه قضائیه") to "ادعای ارسال ابلاغیه یا پرونده «ثنا» در پیام غیررسمی یکی از متداول‌ترین سناریوهای فیشینگ قضایی است.",
-            listOf("یارانه", "سبد کالا", "سهام عدالت") to "استفاده از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» ترفند رایج برای هدایت به درگاه پرداخت جعلی است.",
-            listOf("مسدودی حساب", "مسدود", "قطع سیم") to "تهدید به «مسدودی حساب» یا قطع خدمات، برای ایجاد اضطراب و وادار کردن کاربر به کلیک بدون فکر طراحی شده است.",
-            listOf("رمز پویا", "شماره کارت", "کد تایید", "احراز هویت", "پرداخت کارمزد") to "درخواست اطلاعات حساس بانکی، کد تایید پیامکی یا پرداخت کارمزد از طریق لینک ناشناس نشانه قطعی سرقت اطلاعات است.",
-            listOf("بسته پستی", "برنده", "جایزه") to "وعده «جایزه» یا پیامک «بسته پستی» در غیاب پیگیری رسمی، معمولاً برای نصب بدافزار یا سرقت حساب به کار می‌رود."
+            listOf("ثنا", "ابلاغیه", "قوه قضائیه") to "طرح ادعای «ابلاغیه» یا «ثنا» در پیام غیررسمی یکی از متداول‌ترین ترفندهای مهندسی اجتماعی برای کلیک عجولانه است.",
+            listOf("یارانه", "سبد کالا", "سهام عدالت") to "بهره‌گیری از کلیدواژه‌های معیشتی مانند «یارانه» یا «سهام عدالت» برای هدایت کاربر به درگاه‌های سرقت اطلاعات بانکی رایج است.",
+            listOf("مسدودی حساب", "مسدود", "قطع سیم") to "تهدید فوری به «مسدودی حساب» یا قطع خدمات، برای ایجاد اضطراب و حذف مکث تحلیلی کاربر طراحی شده است.",
+            listOf("رمز پویا", "شماره کارت", "کد تایید", "احراز هویت", "پرداخت کارمزد") to "درخواست «احراز هویت»، اطلاعات بانکی یا کد تایید از طریق لینک ناشناس نشانه مستقیم سرقت حساب است.",
+            listOf("بسته پستی", "برنده", "جایزه") to "وعده «جایزه» یا پیامک «بسته پستی» بدون کد رهگیری رسمی معمولاً برای نصب بدافزار یا کلاهبرداری مالی استفاده می‌شود."
         )
 
         var lureHits = 0
         for ((terms, explanation) in lureChecks) {
-            if (terms.any { normalizedAll.contains(normalizePersian(it)) }) {
+            if (terms.any { matchesPersianTerm(normalizedAll, compactAll, it) }) {
                 lureHits++
                 reasons.add(explanation)
             }
         }
         if (lureHits > 0) {
             delta += (lureHits * 22).coerceAtMost(56)
-            tags.add("احتمال فیشینگ")
-            tags.add("مهندسی اجتماعی")
+            tags.add(TECH_PHISHING)
         }
 
         return PhishingScanResult(
             evaluation = DimensionEvaluation(delta, tags, reasons),
             phishingHitCount = lureHits,
             hasSuspiciousUrl = hasSuspiciousUrl,
-            hasVerifiedOfficialDomain = hasVerifiedOfficialDomain
+            hasVerifiedOfficialDomain = hasVerifiedOfficialDomain,
+            verifiedDomainHost = verifiedDomainHost
         )
     }
 
     private data class SourceScanResult(
         val evaluation: DimensionEvaluation,
         val hasSourceAttribution: Boolean,
+        val matchedSources: List<String>,
         val isHighStakesClaim: Boolean,
         val isBareUnverifiedAssertion: Boolean
     )
 
     private fun evaluateSourceAndVerifiability(
         normalizedAll: String,
+        compactAll: String,
         normalizedTextOnly: String,
+        subjectSnippet: String,
         hasVerifiedDomain: Boolean,
+        verifiedDomainHost: String?,
         hasSuspiciousUrl: Boolean,
         hasPhishingHits: Boolean
     ): SourceScanResult {
-        val matchedSources = sourceMarkers.filter { normalizedAll.contains(normalizePersian(it)) }
-        val hasSourceAttribution = matchedSources.isNotEmpty() || hasVerifiedDomain
+        val matchedSources = sourceMarkers.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val matchedHearsay = hearsayMarkers.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val hasSourceAttribution = (matchedSources.isNotEmpty() || hasVerifiedDomain) && matchedHearsay.isEmpty()
 
-        val crisisHits = highStakesCrisisKeywords.count { normalizedAll.contains(normalizePersian(it)) }
-        val timeHits = timeUrgencyMarkers.count { normalizedAll.contains(normalizePersian(it)) }
-        val entityHits = crisisEntityMarkers.count { normalizedAll.contains(normalizePersian(it)) }
-        val isHighStakesClaim = crisisHits > 0 || (timeHits > 0 && entityHits > 0)
+        val matchedCrisis = highStakesCrisisKeywords.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val matchedTime = timeUrgencyMarkers.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val matchedEntities = crisisEntityMarkers.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val isHighStakesClaim = matchedCrisis.isNotEmpty() || (matchedTime.isNotEmpty() && matchedEntities.isNotEmpty())
 
         var delta = 0
         val tags = mutableListOf<String>()
         val reasons = mutableListOf<String>()
 
+        if (matchedHearsay.isNotEmpty()) {
+            delta += 32
+            tags.add(TECH_NO_SOURCE)
+            reasons.add("استناد به عبارات مبهم و غیرقابل‌پیگیری («${matchedHearsay.first()}») جایگزین ذکر نام مرجع رسمی، تاریخ یا سند معتبر شده است.")
+        }
+
         if (isHighStakesClaim) {
             if (!hasSourceAttribution) {
                 delta += 58
-                tags.add("عدم ذکر منبع معتبر")
+                tags.add(TECH_NO_SOURCE)
                 tags.add("ادعای بحرانی بدون سند")
-                reasons.add("ادعای مهم و پربازتاب (نظامی، امنیتی یا بحران عمومی) بدون ارائه هیچ سند، لینک رسمی یا نقل‌قول از رسانه معتبر مطرح شده است.")
-                if (timeHits > 0) {
-                    reasons.add("ترکیب قیدهای زمانی قطعی (مانند «امشب» یا «فردا») با ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی و ایجاد التهاب است.")
+                val cueDesc = (matchedCrisis + matchedEntities).distinct().take(2).joinToString("» و «")
+                reasons.add("ادعای پرمخاطره پیرامون «$cueDesc» بدون ارائه هیچ سند رسمی، لینک تاییدشده یا نقل‌قول از رسانه معتبر مطرح شده است.")
+                if (matchedTime.isNotEmpty()) {
+                    reasons.add("قید زمانی قطعی («${matchedTime.first()}») در کنار ادعای بحرانی بدون منبع، الگوی شناخته‌شده شایعه‌سازی و ایجاد التهاب است.")
                 }
             } else if (!hasVerifiedDomain) {
                 delta += 28
-                tags.add("نیازمند راستی‌آزمایی مرجع")
-                reasons.add("موضوع دارای حساسیت بالای خبری است؛ اگرچه نام منبعی در متن آمده، اما پیوند مستقیم و رسمی برای تطبیق وجود ندارد.")
+                tags.add(TECH_NO_SOURCE)
+                reasons.add("با وجود اشاره به «${matchedSources.firstOrNull().orEmpty()}» درباره موضوع حساس «$subjectSnippet»، پیوند مستقیم رسمی برای راستی‌آزمایی در متن وجود ندارد.")
             }
         }
 
@@ -364,163 +434,270 @@ object OfflineHeuristicAnalyzer {
             !hasVerifiedDomain &&
             !hasSuspiciousUrl &&
             !hasPhishingHits &&
-            !isHighStakesClaim
+            !isHighStakesClaim &&
+            matchedHearsay.isEmpty()
 
         if (isBareUnverifiedAssertion) {
             delta += 34
-            tags.add("عدم ذکر منبع معتبر")
-            reasons.add("متن به‌صورت یک ادعای کلی و بدون ذکر نام رسانه، تاریخ یا مرجع قابل پیگیری بیان شده و به‌تنهایی قابل تأیید نیست.")
+            tags.add(TECH_NO_SOURCE)
+            reasons.add("در متن درباره «$subjectSnippet» ادعای صریح مطرح شده، اما هیچ نام نهاد، شماره اطلاعیه، تاریخ یا لینک قابل‌استناد دیده نمی‌شود.")
+        } else if (hasSourceAttribution && verifiedDomainHost != null) {
+            reasons.add("ارجاع به «${matchedSources.firstOrNull() ?: verifiedDomainHost}» امکان تطبیق مستقیم محتوا با منبع رسمی را فراهم می‌کند.")
         }
 
         return SourceScanResult(
             evaluation = DimensionEvaluation(delta, tags, reasons),
             hasSourceAttribution = hasSourceAttribution,
+            matchedSources = matchedSources,
             isHighStakesClaim = isHighStakesClaim,
             isBareUnverifiedAssertion = isBareUnverifiedAssertion
         )
     }
 
+    private data class CognitiveEvalResult(
+        val scoreDelta: Int,
+        val tags: List<String>,
+        val reasons: List<String>,
+        val hasPolarization: Boolean,
+        val hasDistrust: Boolean,
+        val hasEconomicAnxiety: Boolean
+    )
+
+    private fun evaluateCognitiveWarfare(
+        normalizedAll: String,
+        compactAll: String,
+        rawText: String
+    ): CognitiveEvalResult {
+        var delta = 0
+        val tags = mutableListOf<String>()
+        val reasons = mutableListOf<String>()
+        var hasPolarization = false
+        var hasDistrust = false
+        var hasEconomicAnxiety = false
+
+        val polarizationTerms = listOf(
+            "ما در برابر آنها", "دشمنان", "خائن", "مزدور", "توطئه", "خودفروخته",
+            "خودی و غیرخودی", "فقط دو راه", "هیچ راه دیگری", "تنها راه"
+        )
+        val binaryRegex = Regex("""(?:^|\s)یا\s+\S+(?:\s+\S+){0,15}\s+یا\s+\S+""")
+        val matchedPolarization = polarizationTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val binaryMatch = binaryRegex.find(normalizePersian(rawText))?.value?.trim()
+
+        if (matchedPolarization.isNotEmpty() || binaryMatch != null) {
+            hasPolarization = true
+            delta += 22
+            tags.add(TECH_POLARIZATION)
+            val evidenceCue = matchedPolarization.firstOrNull() ?: binaryMatch.orEmpty()
+            reasons.add("ساختار دوقطبی‌ساز و روایت سیاه‌وسفید («$evidenceCue») مخاطب را میان دو جبهه مطلق قرار می‌دهد تا بررسی جزئیات و گزینه‌های میانی متوقف شود.")
+        }
+
+        val distrustTerms = listOf(
+            "همه دروغ می گویند", "هیچ منبعی راست", "رسانه ها پنهان می کنند",
+            "سانسور کامل", "پشت پرده", "همه فاسدند", "به هیچکس اعتماد نکنید", "فقط این کانال راست"
+        )
+        val matchedDistrust = distrustTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        if (matchedDistrust.isNotEmpty()) {
+            hasDistrust = true
+            delta += 20
+            tags.add(TECH_DISTRUST)
+            reasons.add("عبارت «${matchedDistrust.first()}» بدون ارائه سند متقابل، همه منابع رسمی را بی‌اعتبار معرفی می‌کند تا مخاطب فقط به پیام غیررسمی تکیه کند.")
+        }
+
+        val economicEntities = listOf(
+            "دلار", "طلا", "سکه", "بورس", "بنزین", "نان", "یارانه",
+            "بانک", "حساب", "قیمت", "تورم", "گرانی", "قحطی", "جیره بندی", "مسکن"
+        )
+        val shockPredictors = listOf(
+            "سه برابر", "دو برابر", "چند برابر", "سقوط", "ورشکست", "خالی کردن",
+            "قطع", "کمبود", "تعطیلی", "انفجار قیمت", "صف", "قفل"
+        )
+        val matchedEcon = economicEntities.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+        val matchedShock = shockPredictors.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
+
+        if ((matchedEcon.isNotEmpty() && matchedShock.isNotEmpty()) ||
+            matchesPersianTerm(normalizedAll, compactAll, "قحطی") ||
+            matchesPersianTerm(normalizedAll, compactAll, "جیره بندی") ||
+            matchesPersianTerm(normalizedAll, compactAll, "خالی کردن حساب")
+        ) {
+            hasEconomicAnxiety = true
+            delta += 24
+            tags.add(TECH_ECONOMIC)
+            val econCue = (matchedEcon.take(1) + matchedShock.take(1)).distinct().joinToString("» و «")
+            reasons.add("پیش‌بینی یا ادعای التهاب‌آور درباره «$econCue» بدون تکیه بر آمار یا بیانیه نهاد مسئول، نگرانی معیشتی را برای برانگیختن واکنش هیجانی هدف می‌گیرد.")
+        }
+
+        return CognitiveEvalResult(
+            scoreDelta = delta,
+            tags = tags,
+            reasons = reasons,
+            hasPolarization = hasPolarization,
+            hasDistrust = hasDistrust,
+            hasEconomicAnxiety = hasEconomicAnxiety
+        )
+    }
+
     private fun evaluateEmotionalUrgency(
         normalizedAll: String,
+        compactAll: String,
         rawText: String
     ): DimensionEvaluation {
         var delta = 0
         val tags = mutableListOf<String>()
         val reasons = mutableListOf<String>()
 
-        val sharePressureTerms = listOf("همین الان بفرستید", "نشر دهید", "تا حذف نشده", "تا پاک نشده", "پاک میشه", "پاک میشود", "به همه بفرستید")
-        val matchedShare = sharePressureTerms.filter { normalizedAll.contains(normalizePersian(it)) }
+        val sharePressureTerms = listOf(
+            "همین الان بفرستید", "نشر دهید", "تا حذف نشده", "تا پاک نشده",
+            "پاک میشه", "پاک میشود", "به همه بفرستید", "برای همه ارسال کنید"
+        )
+        val matchedShare = sharePressureTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
         if (matchedShare.isNotEmpty()) {
             delta += 24
-            tags.add("فوریت کاذب و تحریک هیجانی")
-            reasons.add("درخواست فشارآمیز برای ارسال سریع (مانند «${matchedShare.first()}») ترفند روانی برای گرفتن فرصت تفکر و راستی‌آزمایی از مخاطب است.")
+            tags.add(TECH_URGENCY)
+            reasons.add("فشار مستقیم برای بازنشر فوری («${matchedShare.first()}») ترفند شناخته‌شده‌ای است تا کاربر پیش از مکث و راستی‌آزمایی پیام را پخش کند.")
         }
 
         val alarmTerms = listOf("فوری", "هشدار جدی", "هشدار فوری", "فاش شد", "محرمانه", "۱۰۰ درصد", "قطعا", "تضمینی")
-        val matchedAlarm = alarmTerms.filter { normalizedAll.contains(normalizePersian(it)) }
+        val matchedAlarm = alarmTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
         if (matchedAlarm.isNotEmpty()) {
             delta += (matchedAlarm.size * 10).coerceAtMost(24)
-            tags.add("فوریت کاذب و تحریک هیجانی")
-            reasons.add("واژگان هیجانی و قطعیت‌نما (مانند «${matchedAlarm.take(2).joinToString("» و «")}») برای برانگیختن ترس یا هیجان کاذب به کار رفته‌اند.")
+            tags.add(TECH_URGENCY)
+            reasons.add("تکیه بر واژگان قطعیت‌نما و هیجانی («${matchedAlarm.take(2).joinToString("» و «")}») برای ایجاد اضطراب و جایگزینی احساس به جای بررسی شواهد به کار رفته است.")
         }
 
         val exclamationCount = rawText.count { it == '!' || it == '！' }
         val questionCluster = rawText.contains("؟؟") || rawText.contains("??")
         if (exclamationCount >= 3 || questionCluster) {
             delta += 14
+            tags.add(TECH_URGENCY)
             tags.add("لحن هیجانی و غیرحرفه‌ای")
-            reasons.add("تکرار چندباره علامت تعجب یا سؤال نشانه نگارش هیجانی و فاصله گرفتن از سبک اطلاع‌رسانی حرفه‌ای است.")
-        }
-
-        return DimensionEvaluation(delta, tags, reasons)
-    }
-
-    private fun evaluateCognitiveWarfare(normalizedAll: String): DimensionEvaluation {
-        var delta = 0
-        val tags = mutableListOf<String>()
-        val reasons = mutableListOf<String>()
-        val compactAll = normalizedAll.replace(" ", "")
-
-        val polarizationTerms = listOf("ما در برابر آنها", "دشمنان", "خائن", "مزدور", "توطئه", "خودفروخته")
-        val matchedPolarization = polarizationTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
-        if (matchedPolarization.isNotEmpty()) {
-            delta += 20
-            tags.add("دوقطبی‌سازی")
-            reasons.add("استفاده از کلیدواژه‌های دوقطبی‌ساز («${matchedPolarization.first()}») مخاطب را به جای بررسی شواهد، درگیر واکنش احساسی و جبهه‌گیری می‌کند.")
-        }
-
-        val distrustTerms = listOf("همه دروغ می گویند", "هیچ منبعی راست", "رسانه ها پنهان می کنند", "سانسور کامل", "پشت پرده", "همه فاسدند")
-        val matchedDistrust = distrustTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
-        if (matchedDistrust.isNotEmpty()) {
-            delta += 18
-            tags.add("تضعیف مرجعیت")
-            reasons.add("الگوی بی‌اعتمادسازی کلی نسبت به همه منابع رسمی بدون ارائه سند متقابل، یکی از تکنیک‌های شناخته‌شده جنگ شناختی است.")
-        }
-
-        val anxietyTerms = listOf("قطع یارانه", "خالی کردن حساب", "قحطی", "جیره بندی", "کمبود بنزین", "سقوط بورس", "تعطیلی بانک", "گرانی چند برابری")
-        val matchedAnxiety = anxietyTerms.filter { matchesPersianTerm(normalizedAll, compactAll, it) }
-        if (matchedAnxiety.isNotEmpty()) {
-            delta += 22
-            tags.add("موج‌سواری نگرانی اقتصادی/اجتماعی")
-            reasons.add("طرح ادعای التهاب‌آور درباره «${matchedAnxiety.first()}» با هدف تحریک نگرانی معیشتی و ایجاد رفتار هیجانی در خانواده‌ها انجام شده است.")
+            reasons.add("تکرار چندباره علامت تعجب یا سؤال در نگارش متن، نشانه لحن هیجانی و فاصله گرفتن از ساختار اطلاع‌رسانی حرفه‌ای است.")
         }
 
         return DimensionEvaluation(delta, tags, reasons)
     }
 
     private fun evaluateCredibleNeutralTone(
-        normalizedAll: String,
-        hasSourceAttribution: Boolean,
-        hasVerifiedDomain: Boolean,
+        matchedSources: List<String>,
+        verifiedDomainHost: String?,
         isHighStakesClaim: Boolean,
         hasRiskySignals: Boolean
     ): DimensionEvaluation {
-        if (!hasSourceAttribution || isHighStakesClaim || hasRiskySignals) {
+        if ((matchedSources.isEmpty() && verifiedDomainHost == null) || isHighStakesClaim || hasRiskySignals) {
             return DimensionEvaluation(0)
         }
-        val tags = listOf("استناد به منبع معتبر", "لحن متوازن و غیرهیجانی")
+        val sourceLabel = matchedSources.firstOrNull() ?: verifiedDomainHost.orEmpty()
+        val tags = listOf(TECH_CREDIBLE)
         val reasons = mutableListOf(
-            "محتوا دارای لحن آرام، غیرهیجانی و اشاره به نهاد یا مرجع رسمی مشخص است."
+            "لحن متن آرام، توصیفی و عاری از کلیدواژه‌های ترس‌آفرین، دوقطبی‌ساز یا فشار برای بازنشر عجولانه است."
         )
-        if (hasVerifiedDomain) {
-            reasons.add("نشانی پیوست‌شده با دامنه‌های معتبر و رسمی هم‌خوانی دارد.")
-        } else if (normalizedAll.contains("روابط عمومی") || normalizedAll.contains("اطلاعیه رسمی")) {
-            reasons.add("ساختار جمله مطابق اطلاع‌رسانی رسمی بوده و نشانه‌ای از فشار برای بازنشر عجولانه ندارد.")
+        if (sourceLabel.isNotBlank()) {
+            reasons.add("استناد مشخص به مرجع «$sourceLabel» و ساختار منظم جمله، امکان بررسی مستقیم اصالت خبر را فراهم می‌کند.")
         }
-        val delta = if (hasVerifiedDomain) -8 else 4
+        val delta = if (verifiedDomainHost != null) -8 else 4
         return DimensionEvaluation(delta, tags, reasons)
     }
 
     private fun ensureAnalyticalReasons(
         reasons: LinkedHashSet<String>,
         status: RiskStatus,
-        hasSourceAttribution: Boolean
+        subjectSnippet: String,
+        hasSourceAttribution: Boolean,
+        allUrls: Set<String>
     ): List<String> {
         if (reasons.size < 3) {
             if (status == RiskStatus.SAFE) {
-                reasons.add("الگوی فیشینگ، درخواست کد تایید یا پیوند کوتاه‌شده پنهان در متن یافت نشد.")
+                if (allUrls.isEmpty()) {
+                    reasons.add("اگرچه نشانه فیشینگ یا درخواست اطلاعات بانکی در متن دیده نشد، نبود لینک مستقیم ایجاب می‌کند تاریخ انتشار در سایت مرجع بررسی شود.")
+                } else {
+                    reasons.add("در لینک و متن بررسی‌شده، الگوی فریب فیشینگ، درخواست کد تایید یا آدرس کوتاه‌شده پنهان مشاهده نشد.")
+                }
                 if (reasons.size < 3) {
-                    reasons.add("همواره پیش از استناد در موضوعات حساس، تاریخ انتشار و عنوان کامل خبرگزاری را تطبیق دهید.")
+                    reasons.add("محتوای «$subjectSnippet» در چارچوب اطلاع‌رسانی متعارف تنظیم شده؛ همواره پیش از استناد در موضوعات حساس، زمان انتشار را تطبیق دهید.")
                 }
             } else {
-                if (!hasSourceAttribution && reasons.none { it.contains("منبع") }) {
-                    reasons.add("در این پیام هیچ منبع قابل استناد، نام خبرنگار یا سند رسمی برای راستی‌آزمایی ارائه نشده است.")
+                if (!hasSourceAttribution && reasons.none { it.contains("منبع") || it.contains("مرجع") }) {
+                    reasons.add("در بررسی «$subjectSnippet» هیچ نام نهاد رسمی، خبرنگار یا لینک مستندی برای تأیید مستقل وجود ندارد.")
                 }
                 if (reasons.size < 3) {
-                    reasons.add("نبود شواهد معتبر ایجاب می‌کند پیش از باور یا ارسال در گروه‌های خانوادگی، موضوع را از دو رسانه رسمی استعلام بگیرید.")
+                    reasons.add("لحن پیام بدون ارائه آمار قابل‌پیگیری یا سند متنی، بر نتیجه‌گیری قطعی تکیه کرده که نیازمند تطبیق با دو مرجع رسمی است.")
                 }
                 if (reasons.size < 3) {
-                    reasons.add("پیام‌های بی‌نام‌ونشان با لحن قطعی معمولاً برای جلب توجه یا جهت‌دهی روانی دست‌به‌دست می‌شوند.")
+                    reasons.add("پیش از هر واکنش یا بازنشر در گروه‌های خانوادگی، باید زمان، مکان و متن کامل موضوع در منابع معتبر بررسی شود.")
                 }
             }
         }
-        return reasons.take(5)
+        return reasons.take(4)
+    }
+
+    private fun buildExpertSummary(
+        status: RiskStatus,
+        subjectSnippet: String,
+        isPhishing: Boolean,
+        isHighStakesUnverified: Boolean,
+        hasPolarization: Boolean,
+        hasDistrust: Boolean,
+        hasEconomicAnxiety: Boolean,
+        hasUrgency: Boolean,
+        matchedSources: List<String>,
+        verifiedDomainHost: String?
+    ): String = when {
+        isPhishing ->
+            "محتوای «$subjectSnippet» با بهره‌گیری از ترفند مهندسی اجتماعی یا لینک مشکوک، ریسک بالای سرقت اطلاعات و فریب مالی دارد."
+        isHighStakesUnverified ->
+            "ادعای پربازتاب درباره «$subjectSnippet» فاقد هرگونه سند یا ارجاع رسمی است و می‌تواند بخشی از موج شایعه‌سازی باشد."
+        hasEconomicAnxiety && (hasPolarization || hasDistrust || hasUrgency) ->
+            "این پیام ترکیبی از نگرانی معیشتی، لحن هیجانی و بی‌اعتمادسازی را بدون ارائه مدرک قابل‌راستی‌آزمایی در متن به کار می‌گیرد."
+        hasEconomicAnxiety ->
+            "متن با پیش‌بینی قطعی و تاییدنشده اقتصادی پیرامون «$subjectSnippet» تلاش دارد واکنش عجولانه و اضطراب مالی ایجاد کند."
+        hasPolarization || hasDistrust ->
+            "ساختار پیام بر روایت دوقطبی و تضعیف مراجع رسمی استوار است تا مخاطب به‌جای راستی‌آزمایی، موضع‌گیری احساسی بگیرد."
+        status == RiskStatus.SAFE ->
+            "بررسی ساختار «$subjectSnippet» نشان‌دهنده لحن متعادل و ارجاع شفاف به «${verifiedDomainHost ?: matchedSources.firstOrNull() ?: "مرجع رسمی"}» بدون نشانه فریب است."
+        else ->
+            "ادعای مطرح‌شده درباره «$subjectSnippet» فاقد سند و مرجع قابل‌راستی‌آزمایی است و پیش از اعتماد یا بازنشر باید بررسی شود."
     }
 
     private fun buildTailoredRecommendation(
         status: RiskStatus,
         isPhishing: Boolean,
         isHighStakesUnverified: Boolean,
-        hasCognitiveOps: Boolean,
-        hasImage: Boolean
+        hasEconomicAnxiety: Boolean,
+        hasPolarizationOrDistrust: Boolean,
+        hasImage: Boolean,
+        matchedSources: List<String>
     ): String {
         val base = when {
             isPhishing ->
-                "روی هیچ پیوندی در این پیام کلیک نکنید و رمز پویا، شماره کارت یا کد تایید را وارد نسازید. نشانی سامانه رسمی (مانند adliran.ir یا درگاه بانک) را خودتان دستی در مرورگر تایپ کنید."
+                "روی پیوند پیام کلیک نکنید و رمز پویا، شماره کارت یا کد تایید وارد نسازید. نشانی سامانه رسمی (مانند adliran.ir یا درگاه بانک) را خودتان دستی در مرورگر بنویسید."
             isHighStakesUnverified ->
-                "این ادعا فاقد هرگونه منبع معتبر است. تا زمان تأیید خبر در خبرگزاری‌های رسمی و معتبر (مانند ایرنا، ایسنا یا صداوسیما)، آن را باور نکنید و برای دیگران نفرستید."
-            hasCognitiveOps || status == RiskStatus.DANGER ->
-                "نشانه عملیات روانی یا شایعه‌سازی در این محتوا دیده می‌شود. بدون تطبیق با دو مرجع رسمی آن را بازنشر ندهید و تصمیم مالی یا هیجانی نگیرید."
+                "پیش از بازنشر، عنوان اصلی ادعا را در دو خبرگزاری رسمی (مانند ایرنا، ایسنا یا صداوسیما) جستجو کنید و تا زمان تأیید رسمی، پیام را در گروه‌های خانوادگی نفرستید."
+            hasEconomicAnxiety ->
+                "بر اساس پیش‌بینی‌های بدون منبع تصمیم مالی نگیرید؛ نرخ و وضعیت رسمی را مستقیماً از پایگاه بانک مرکزی (cbi.ir) یا اطلاعیه‌های وزارتخانه مربوط بررسی کنید."
+            hasPolarizationOrDistrust ->
+                "از خود بپرسید «چه جزئیات و آمار مستندی در این روایت سیاه‌وسفید حذف شده است؟» و موضوع را در منابع مستقل و غیرهمسو نیز جستجو کنید."
             status == RiskStatus.SUSPICIOUS ->
-                "پیش از اشتراک‌گذاری در جمع خانواده یا دوستان، نام نهاد یا خبر را در موتور جستجو همراه با وب‌سایت رسمی آن نهاد بررسی کنید."
-            else ->
-                "این محتوا نشانه فریب یا خطر فوری ندارد و به مرجع مشخص استناد کرده است؛ با این حال همیشه تاریخ انتشار و آدرس دقیق دامنه را کنترل کنید."
+                "تیتر اصلی پیام را همراه با واژه «تکذیبیه» یا نام نهاد مرتبط جستجو کنید تا مطمئن شوید خبر قدیمی یا تقطیع‌شده نیست."
+            else -> {
+                val src = matchedSources.firstOrNull() ?: "مرجع رسمی"
+                "با وجود ارجاع شفاف به «$src» و لحن متوازن، پیش از بازنشر تاریخ انتشار و آدرس دقیق دامنه را در مرورگر بررسی کنید."
+            }
         }
         return if (hasImage) {
-            "$base همچنین چک‌لیست ۴ مرحله‌ای بررسی تصویر زیر را کامل کنید."
+            "$base همچنین چک‌لیست ۴ مرحله‌ای راستی‌آزمایی تصویر زیر را تکمیل کنید."
         } else {
             base
         }
+    }
+
+    private fun extractSubjectSnippet(text: String): String {
+        val cleaned = text.replace(Regex("""https?://\S+"""), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        if (cleaned.isEmpty()) return "محتوای ارسالی"
+        if (cleaned.length <= 42) return cleaned
+        val cut = cleaned.substring(0, 42)
+        val lastSpace = cut.lastIndexOf(' ')
+        return (if (lastSpace > 18) cut.substring(0, lastSpace) else cut) + "..."
     }
 
     private fun extractUrls(text: String): List<String> {

@@ -29,6 +29,7 @@ data class AnalysisResult(
     val riskScore: Int,
     val status: RiskStatus,
     val verdictLabel: String,
+    val expertSummary: String = "",
     val detectedTechniques: List<String> = emptyList(),
     val reasons: List<String>,
     val recommendation: String,

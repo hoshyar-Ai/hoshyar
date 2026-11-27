@@ -115,7 +115,14 @@ fun RiskGaugeCard(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top source & status row
+            // 1. Verdict & Risk Score Header
+            Text(
+                text = "۱. جمع‌بندی وضعیت و سطح ریسک",
+                style = MaterialTheme.typography.titleSmall,
+                color = SkyAccent,
+                fontWeight = FontWeight.Bold
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -215,6 +222,13 @@ fun RiskGaugeCard(
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
+                    if (result.expertSummary.isNotBlank()) {
+                        Text(
+                            text = result.expertSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
                     LinearProgressIndicator(
                         progress = { animatedProgress },
                         modifier = Modifier
@@ -249,7 +263,7 @@ fun RiskGaugeCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "نشانه‌ها و تکنیک‌های شناسایی‌شده:",
+                            text = "۲. تکنیک‌های شناسایی‌شده",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -291,7 +305,7 @@ fun RiskGaugeCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "چرا به این نتیجه رسیدیم؟",
+                        text = "۳. شواهد و دلایل تحلیلی مبتنی بر متن",
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -344,7 +358,7 @@ fun RiskGaugeCard(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "توصیه سپر هوشیار:",
+                            text = "۴. راهکار راستی‌آزمایی و اقدام عملی",
                             style = MaterialTheme.typography.titleSmall,
                             color = accentColor,
                             fontWeight = FontWeight.Bold
