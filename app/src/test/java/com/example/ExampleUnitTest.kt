@@ -1,0 +1,129 @@
+package com.example
+
+import com.example.data.EducationalContent
+import com.example.data.OfflineHeuristicAnalyzer
+import com.example.data.selectNonRepeatingQuestions
+import com.example.model.QuizQuestionType
+import com.example.model.RiskStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExampleUnitTest {
+
+    @Test
+    fun `offline heuristic flags unverified military crisis claim as high risk and never safe`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "آمریکا امشب به ایران حمله میکند",
+            url = "",
+            hasImage = false
+        )
+        assertNotEquals(RiskStatus.SAFE, result.status)
+        assertEquals(RiskStatus.DANGER, result.status)
+        assertTrue(result.riskScore >= 75)
+        assertTrue(result.verdictTitle.contains("فاقد منبع"))
+        assertTrue(result.reasons.size in 3..5)
+    }
+
+    @Test
+    fun `offline heuristic never marks bare unverified assertion as safe`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "قیمت دلار فردا سه برابر می‌شود و مدارس کل کشور تا آخر ماه تعطیل است",
+            url = "",
+            hasImage = false
+        )
+        assertNotEquals(RiskStatus.SAFE, result.status)
+        assertTrue(result.riskScore >= 40)
+        assertTrue(result.reasons.size in 3..5)
+    }
+
+    @Test
+    fun `offline heuristic flags fake sana phishing sms as danger`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "ابلاغیه فوری قوه قضائیه در سامانه ثنا برای جلوگیری از مسدودی حساب کلیک کنید",
+            url = "http://adliran-sana-verify.xyz/view",
+            hasImage = false
+        )
+        assertEquals(RiskStatus.DANGER, result.status)
+        assertTrue(result.riskScore >= 65)
+        assertTrue(result.reasons.size in 3..5)
+    }
+
+    @Test
+    fun `offline heuristic flags sensational rumor as suspicious or danger`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "هشدار جدی!!! تا حذف نشده همین الان نشر دهید!!!",
+            url = "https://bit.ly/rumor",
+            hasImage = false
+        )
+        assertTrue(result.status == RiskStatus.SUSPICIOUS || result.status == RiskStatus.DANGER)
+        assertTrue(result.riskScore >= 32)
+    }
+
+    @Test
+    fun `offline heuristic evaluates official sourced calm statement as safe`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "اطلاعیه رسمی روابط عمومی وزارت ارتباطات درباره به‌روزرسانی خدمات دولت هوشمند.",
+            url = "https://ict.gov.ir/fa/news",
+            hasImage = false
+        )
+        assertEquals(RiskStatus.SAFE, result.status)
+        assertTrue(result.riskScore < 32)
+        assertTrue(result.reasons.size in 3..5)
+    }
+
+    @Test
+    fun `offline heuristic enables image checklist when image attached`() {
+        val result = OfflineHeuristicAnalyzer.analyze(
+            text = "",
+            url = "",
+            hasImage = true
+        )
+        assertTrue(result.hasImageChecklist)
+    }
+
+    @Test
+    fun `micro learning has 12 three-part cards and 16 mixed challenge questions`() {
+        assertEquals(12, EducationalContent.lessons.size)
+        EducationalContent.lessons.forEach { lesson ->
+            assertTrue(lesson.realExample.isNotBlank())
+            assertTrue(lesson.shortExplanation.isNotBlank())
+            assertTrue(lesson.howToAvoid.isNotBlank())
+        }
+
+        val bank = EducationalContent.quizQuestionBank
+        assertTrue(bank.size >= 16)
+        assertTrue(bank.any { it.type == QuizQuestionType.REAL_OR_FAKE })
+        assertTrue(bank.any { it.type == QuizQuestionType.IDENTIFY_TECHNIQUE })
+        assertEquals(3, EducationalContent.allBadges.size)
+        assertEquals(5, EducationalContent.familyChecklistQuestions.size)
+        assertEquals(4, EducationalContent.parentGuideTopics.size)
+        assertEquals(4, EducationalContent.emergencySteps.size)
+        assertTrue(EducationalContent.emergencySteps.any { it.detail.contains("۰۹۶۳۸۰") })
+    }
+
+    @Test
+    fun `non repeating round selector serves 15 unique questions across 3 consecutive rounds`() {
+        val bank = EducationalContent.quizQuestionBank
+        val round1 = selectNonRepeatingQuestions(bank, seenIds = emptySet(), roundSize = 5)
+        assertEquals(5, round1.questions.size)
+        assertEquals(5, round1.updatedSeenIds.size)
+
+        val round2 = selectNonRepeatingQuestions(bank, seenIds = round1.updatedSeenIds, roundSize = 5)
+        assertEquals(5, round2.questions.size)
+        assertEquals(10, round2.updatedSeenIds.size)
+
+        val round3 = selectNonRepeatingQuestions(bank, seenIds = round2.updatedSeenIds, roundSize = 5)
+        assertEquals(5, round3.questions.size)
+        assertEquals(15, round3.updatedSeenIds.size)
+
+        val first15Ids = (round1.questions + round2.questions + round3.questions).map { it.id }.toSet()
+        assertEquals(15, first15Ids.size)
+
+        val round4 = selectNonRepeatingQuestions(bank, seenIds = round3.updatedSeenIds, roundSize = 5)
+        assertEquals(5, round4.questions.size)
+        assertEquals(5, round4.questions.map { it.id }.toSet().size)
+        assertTrue(round4.questions.any { it.id !in first15Ids })
+    }
+}

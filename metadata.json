@@ -1,0 +1,6 @@
+{
+  "name": "سپر هوشیار",
+  "description": "سامانه آموزش سواد رسانه‌ای و امنیت سایبری برای تشخیص اخبار جعلی، فیشینگ و محافظت از نوجوانان و خانواده‌ها",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

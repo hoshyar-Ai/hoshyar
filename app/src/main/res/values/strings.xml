@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">سپر هوشیار</string>
+    <string name="app_subtitle">سامانه آموزش سواد رسانه‌ای و امنیت سایبری</string>
+    <string name="enter_app">ورود به برنامه</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="status_online">آنلاین</string>
+    <string name="status_offline">آفلاین</string>
+    <string name="tab_analyzer">بررسی محتوا</string>
+    <string name="tab_learn">آموزش ساده</string>
+    <string name="tab_quiz">چالش و تمرین</string>
+    <string name="tab_family">راهنمای خانواده</string>
+</resources>
