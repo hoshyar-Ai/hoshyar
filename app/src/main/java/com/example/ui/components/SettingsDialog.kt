@@ -152,13 +152,13 @@ fun SettingsDialog(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "موتور تحلیل آفلاین:",
+                                    text = "هوش مصنوعی و موتور آفلاین:",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
                             }
                             Text(
-                                text = "فعال و آماده (بدون نیاز به VPN)",
+                                text = "فعال و آماده (بدون VPN)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = EmeraldSafe,
                                 fontWeight = FontWeight.Bold
@@ -187,7 +187,7 @@ fun SettingsDialog(
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
-                            text = "تمام بررسی‌های محتوا، پیامک و خبر با موتور هوشمند داخلی به‌صورت فوری، بدون تاخیر و با حفظ کامل حریم خصوصی روی گوشی شما انجام می‌شود.",
+                            text = "تحلیل هوشمند پیامک، خبر و تصویر با بهره‌گیری از هوش مصنوعی و موتور تحلیل آفلاین، با حفظ کامل حریم خصوصی و بدون وابستگی به اینترنت انجام می‌شود.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary
                         )

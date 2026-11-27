@@ -149,7 +149,7 @@ fun AnalyzerScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "تحلیل فوری پیامک، خبر، لینک و تصویر با موتور هوشمند (فعال در حالت آنلاین و آفلاین)",
+                            text = "تحلیل هوشمند محتوا با بهره‌گیری از هوش مصنوعی و موتور تحلیل آفلاین — بدون وابستگی به اینترنت یا فیلترشکن",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

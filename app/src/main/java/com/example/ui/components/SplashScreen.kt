@@ -191,7 +191,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "پیامک‌های مشکوک، لینک‌های فیشینگ، اخبار جعلی و تصاویر دستکاری‌شده را در چند ثانیه و حتی بدون اینترنت بررسی کنید.",
+                text = "سامانه هوشمند تحلیل محتوا با بهره‌گیری از هوش مصنوعی و موتور تحلیل آفلاین، آموزش سواد رسانه‌ای، چالش بدون تکرار و راهنمای خانواده‌ها — بدون وابستگی به اینترنت یا فیلترشکن.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary,
                 textAlign = TextAlign.Center
@@ -206,7 +206,7 @@ fun SplashScreen(
             ) {
                 SplashFeaturePill(
                     icon = Icons.Filled.Bolt,
-                    text = "تحلیل آنی و آفلاین",
+                    text = "هوش مصنوعی و تحلیل آفلاین",
                     accentColor = EmeraldSafe
                 )
                 SplashFeaturePill(
